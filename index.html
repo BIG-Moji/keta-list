@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Keta List">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Keta Packing List</title>
 <style>
@@ -132,6 +132,7 @@ button.danger{background:#b3261e;border-color:#b3261e;color:#fff}
 <div class="wrap">
   <h1>🌴 Keta Packing List</h1>
   <p class="sub">Tick your own box. Everyone else's ticks show up live beside it.</p>
+  <div id="reqBox"></div>
   <div class="sharebar" id="shareBar" style="display:none"></div>
   <div class="tabs"><button data-view="list" class="on">📋 Packing list</button><button data-view="loc">📍 Location</button></div>
   <div id="viewList">
@@ -146,7 +147,7 @@ button.danger{background:#b3261e;border-color:#b3261e;color:#fff}
     </div>
     <p class="hint" style="margin:8px 0 0">Send this link to your friend. Anyone with it can edit the list.</p>
     <p class="hint" style="margin:10px 0 0"><button id="mine">Copy my personal link</button> Open it on your other devices to stay the same person. Keep it private: whoever opens it becomes you.</p>
-    <p class="hint" style="margin:10px 0 0"><button id="installBtn" style="display:none">📲 Install as an app</button><span id="iosHint" style="display:none">To put this on your iPhone home screen: tap the Share button, then “Add to Home Screen”.</span></p>
+    <p class="hint" style="margin:10px 0 0"><button id="installBtn" style="display:none">📲 Install as an app</button><span id="installHelp" style="display:none"></span></p>
   </div>
   <div class="card"><button id="readyBtn" class="primary" style="width:100%">🧭 Are we ready for the trip?</button><p class="hint" style="margin:6px 0 0">See how the food, kitchen items and packing are coming along for everyone.</p></div>
   <div class="card" id="tripCard"></div>
@@ -161,6 +162,8 @@ button.danger{background:#b3261e;border-color:#b3261e;color:#fff}
       <button id="dlCsv">Download spreadsheet (CSV)</button>
       <button id="dlPrint">Print / save as PDF</button>
     </div>
+    <p class="hint" style="margin:12px 0 6px">Trip dates, meeting point and cost (shown in “Who is travelling how”, and used for the countdown and calendar).</p>
+    <div class="dl"><button id="tpEdit">✏️ Edit trip dates &amp; meeting point</button></div>
     <p class="hint" style="margin:12px 0 6px">Backup: save the whole list (items, ticks, people, trip details, meal plan, food needs) to a file, or restore from one.</p>
     <div class="dl">
       <button id="bkSave">Download full backup (.json)</button>
@@ -231,13 +234,11 @@ button.danger{background:#b3261e;border-color:#b3261e;color:#fff}
 
 <dialog id="tripDlg" style="max-width:440px;width:94vw">
   <div style="display:flex;flex-direction:column;gap:8px">
-    <b>Trip details</b>
+    <b>Trip dates &amp; meeting point</b>
     <div class="row"><label class="f">First day<input type="date" id="tpStart"></label><label class="f">Last day<input type="date" id="tpEnd"></label></div>
     <div class="row"><label class="f" style="flex:1">Meeting point<input type="text" id="tpMeet" maxlength="80" placeholder="e.g. Circle bus stop"></label><label class="f">Meet at<input type="time" id="tpMeetTime"></label></div>
     <label class="f">Destination / address<input type="text" id="tpAddr" maxlength="120" placeholder="Where we are staying in Keta"></label>
     <label class="f">Cost per person<input type="text" id="tpCost" maxlength="60" placeholder="e.g. GH₵ 1,200"></label>
-    <label class="f">Emergency contacts (name and number, one per line)<textarea id="tpEmerg" maxlength="400"></textarea></label>
-    <label class="f">Notes (transport, house rules, anything else)<textarea id="tpNotes" maxlength="600"></textarea></label>
     <div class="row"><button type="button" class="primary" id="tpSave">Save</button><button type="button" id="tpCancel">Cancel</button></div>
   </div>
 </dialog>
@@ -249,6 +250,8 @@ button.danger{background:#b3261e;border-color:#b3261e;color:#fff}
     <div class="row"><label class="f">Departure date<input type="date" id="trDate"></label><label class="f">Departure time<input type="time" id="trTime"></label></div>
     <label class="f">Leaving from<input type="text" id="trFrom" maxlength="60" placeholder="e.g. Accra, Madina"></label>
     <label class="f" id="trSeatsWrap">Free seats in my car<input type="number" id="trSeats" min="0" max="12" value="0" style="width:80px"></label>
+    <label class="f">My emergency contact (name and number)<input type="text" id="trEmerg" maxlength="120" placeholder="e.g. Mum, 024 000 0000"></label>
+    <label class="f">Notes (anything the group should know)<textarea id="trNotes" maxlength="400" style="min-height:52px"></textarea></label>
     <div class="f">Travelling with
       <div class="row" style="margin-top:2px"><select id="trWith" style="flex:1"></select><button type="button" id="trAddWith">Add</button></div>
       <div id="trChips" class="chips" style="margin-top:6px"></div>
@@ -319,10 +322,12 @@ const params = new URLSearchParams(location.search);
 // Links often pick up stray spaces or line breaks (%0A) when copied or pasted in chats. Keep only safe characters.
 const clean = v => String(v || "").replace(/[^A-Za-z0-9_-]/g, "");
 let listId = clean(params.get("list")) || clean((() => { try { return localStorage.getItem("keta-last-list"); } catch { return ""; } })());
+const isStandalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const needOpen = !listId && isStandalone; // installed app with no saved list (e.g. iPhone): ask for the link instead of making a new list
 if (!listId) {
   listId = "keta-" + Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 6);
 }
-try { localStorage.setItem("keta-last-list", listId); } catch {}
+if (!needOpen) try { localStorage.setItem("keta-last-list", listId); } catch {}
 const uidKey = "keta-uid", nameKey = "keta-name";
 const adminKey = "keta-admin-" + listId, adminAtKey = "keta-adminAt-" + listId, copiedKey = "keta-copied-" + listId;
 
@@ -489,7 +494,7 @@ const store = {
   removeMember(id, name, itemIds, forever) {
     const u = { [`members/${id}`]: null, [forever ? `blocked/${id}` : `removed/${id}`]: name || true };
     itemIds.forEach(i => { u[`items/${i}/checks/${id}`] = null; u[`items/${i}/pledges/${id}`] = null; });
-    u[`travel/${id}`] = null; u[`needs/${id}`] = null; u[`locations/${id}`] = null; u[`sharing/${id}`] = null;
+    u[`travel/${id}`] = null; u[`travelOk/${id}`] = null; u[`needs/${id}`] = null; u[`locations/${id}`] = null; u[`sharing/${id}`] = null;
     return backend.patch(u);
   },
   allowBack: id => backend.patch({ [`removed/${id}`]: null, [`blocked/${id}`]: null }),
@@ -1045,7 +1050,7 @@ $("dlCsv").onclick = () => download("Keta_Trip_Who_Brings_What.csv", summaryCsv(
 $("dlPrint").onclick = () => { const w = window.open("", "_blank"); if (!w) { alert("Please allow pop-ups for this site to print."); return; } w.document.write(summaryHtml()); w.document.close(); w.focus(); setTimeout(() => w.print(), 400); };
 
 /* ================= removed / recovery screen ================= */
-function recoveryScreen(title, text) {
+function recoveryScreen(title, text, anyLink) {
   if (recovery) return; recovery = true;
   document.querySelector(".wrap").innerHTML = "";
   const w = document.querySelector(".wrap");
@@ -1053,12 +1058,12 @@ function recoveryScreen(title, text) {
   const c = document.createElement("div"); c.className = "card";
   c.append(Object.assign(document.createElement("b"), { textContent: title }));
   c.append(Object.assign(document.createElement("p"), { className: "hint", textContent: text }));
-  const inp = document.createElement("input"); inp.type = "text"; inp.placeholder = "Paste your personal link here"; inp.style.width = "100%";
+  const inp = document.createElement("input"); inp.type = "text"; inp.placeholder = anyLink ? "Paste your personal link or list link here" : "Paste your personal link here"; inp.style.width = "100%";
   const err = Object.assign(document.createElement("div"), { className: "err" });
   const go = document.createElement("button"); go.className = "primary"; go.textContent = "Continue as me"; go.style.marginTop = "8px";
   go.onclick = () => {
-    try { const u = new URL(inp.value.replace(/\s+/g, "")); if (!clean(u.searchParams.get("me"))) throw 0; location.href = u.toString(); }
-    catch { err.textContent = "That doesn't look like a personal link. It should contain “me=”."; }
+    try { const u = new URL(inp.value.replace(/\s+/g, "")); if (anyLink ? !clean(u.searchParams.get("list")) : !clean(u.searchParams.get("me"))) throw 0; location.href = u.toString(); }
+    catch { err.textContent = anyLink ? "That doesn't look like a list link. It should contain “list=”." : "That doesn't look like a personal link. It should contain “me=”."; }
   };
   c.append(inp, err, go); w.append(c);
 }
@@ -1094,7 +1099,7 @@ document.querySelectorAll("details[data-k]").forEach(d => {
 });
 $("trMode").innerHTML = MODES.map(m => `<option value="${m[0]}">${esc(m[1])}</option>`).join("");
 
-function renderExtras() { renderTrip(); renderTravel(); renderMeals(); renderNeeds(); renderLocation(); }
+function renderExtras() { renderTrip(); renderTravel(); renderRequests(); renderMeals(); renderNeeds(); renderLocation(); }
 
 /* ---- trip details ---- */
 function tripCountdown(t) {
@@ -1106,26 +1111,18 @@ function tripCountdown(t) {
 }
 function renderTrip() {
   const box = $("tripCard"); if (!state.sections || busy(box)) return;
-  const t = state.trip || {}, admin = isAdmin(), rows = [];
-  if (t.start || t.end) rows.push(["Dates", [fmtDate(t.start), t.end ? "to " + fmtDate(t.end) : ""].filter(Boolean).join(" ")]);
-  if (t.meet || t.meetTime) rows.push(["Meeting point", [t.meet, t.meetTime ? "at " + t.meetTime : ""].filter(Boolean).join(" ")]);
-  if (t.addr) rows.push(["Destination", t.addr]);
-  if (t.cost) rows.push(["Cost per person", t.cost]);
-  if (t.emerg) rows.push(["Emergency contacts", t.emerg]);
-  if (t.notes) rows.push(["Notes", t.notes]);
-  const cd = tripCountdown(t);
-  box.innerHTML = `<b>🗓 Trip details</b>${cd ? `<div class="count" id="tpCount">${esc(cd)}</div>` : ""}` +
-    (rows.length ? `<dl class="kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : `<p class="hint" style="margin:6px 0">${admin ? "Nothing here yet. Tap “Edit trip details” to add the dates, meeting point and more." : "The admin hasn't added the trip details yet."}</p>`) +
-    `<div class="row2"><button id="tpMine" class="primary">✈️ My travel plan</button><button id="tpNeeds">🥗 My food needs</button>${t.start ? '<button id="tpCal">📅 Add to my calendar</button>' : ""}${admin ? '<button id="tpEdit">✏️ Edit trip details</button><button id="tpRemind">📣 Remind everyone</button>' : ""}</div>`;
+  const t = state.trip || {}, admin = isAdmin(), cd = tripCountdown(t);
+  box.innerHTML = `<b>✈️ My trip</b>${cd ? `<div class="count" id="tpCount">${esc(cd)}</div>` : ""}<div class="row2"><button id="tpMine" class="primary">✈️ My travel plan</button><button id="tpNeeds">🥗 My food needs</button>${t.start ? '<button id="tpCal">📅 Add to my calendar</button>' : ""}${admin ? '<button id="tpRemind">📣 Remind everyone</button>' : ""}</div>`;
   $("tpMine").onclick = travelDialog; $("tpNeeds").onclick = needsDialog;
   if ($("tpCal")) $("tpCal").onclick = addToCalendar;
-  if (admin) { $("tpEdit").onclick = tripDialog; $("tpRemind").onclick = remindDialog; }
+  if (admin) $("tpRemind").onclick = remindDialog;
 }
+$("tpEdit").onclick = () => tripDialog();
 function tripDialog() {
   const t = state.trip || {};
-  [["tpStart", "start"], ["tpEnd", "end"], ["tpMeet", "meet"], ["tpMeetTime", "meetTime"], ["tpAddr", "addr"], ["tpCost", "cost"], ["tpEmerg", "emerg"], ["tpNotes", "notes"]].forEach(([id, k]) => $(id).value = t[k] || "");
+  [["tpStart", "start"], ["tpEnd", "end"], ["tpMeet", "meet"], ["tpMeetTime", "meetTime"], ["tpAddr", "addr"], ["tpCost", "cost"]].forEach(([id, k]) => $(id).value = t[k] || "");
   $("tpSave").onclick = () => {
-    const o = {}; [["tpStart", "start"], ["tpEnd", "end"], ["tpMeet", "meet"], ["tpMeetTime", "meetTime"], ["tpAddr", "addr"], ["tpCost", "cost"], ["tpEmerg", "emerg"], ["tpNotes", "notes"]].forEach(([id, k]) => { const v = $(id).value.trim(); if (v) o[k] = v; });
+    const o = {}; [["tpStart", "start"], ["tpEnd", "end"], ["tpMeet", "meet"], ["tpMeetTime", "meetTime"], ["tpAddr", "addr"], ["tpCost", "cost"]].forEach(([id, k]) => { const v = $(id).value.trim(); if (v) o[k] = v; });
     if (o.start && o.end && o.end < o.start) { alert("The last day can't be before the first day."); return; }
     store.setTrip(Object.keys(o).length ? o : null); $("tripDlg").close();
   };
@@ -1153,13 +1150,15 @@ function addToCalendar() {
 function travelDialog() {
   const cur = (state.travel || {})[uid] || {}; let withIds = { ...(cur.with || {}) };
   $("trMode").value = cur.mode || "drive"; $("trDate").value = cur.date || (state.trip && state.trip.start) || ""; $("trTime").value = cur.time || "";
-  $("trFrom").value = cur.from || ""; $("trSeats").value = cur.seats || 0;
+  $("trFrom").value = cur.from || ""; $("trSeats").value = cur.seats || 0; $("trEmerg").value = cur.emerg || ""; $("trNotes").value = cur.notes || "";
   const seatsVis = () => $("trSeatsWrap").style.display = $("trMode").value === "drive" ? "" : "none";
   $("trMode").onchange = seatsVis; seatsVis();
   const refresh = () => {
     const opts = members().filter(m => m.id !== uid && !withIds[m.id]);
     $("trWith").innerHTML = `<option value="">Select a person…</option>` + opts.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("");
-    $("trChips").innerHTML = Object.keys(withIds).map(id => `<span class="chip">${esc(nameOf(id))} <button type="button" class="x" data-id="${esc(id)}" aria-label="Remove">✕</button></span>`).join("") || '<span class="hint">Nobody selected (travelling alone, or not decided yet)</span>';
+    const okOf = id => (((state.travelOk || {})[id] || {})[uid]);
+    const stat = id => !cur.with || !cur.with[id] ? "" : okOf(id) === true ? " ✓ confirmed" : okOf(id) === false ? " ✗ said no" : " ⏳ waiting";
+    $("trChips").innerHTML = Object.keys(withIds).map(id => `<span class="chip">${esc(nameOf(id))}<small>${stat(id)}</small> <button type="button" class="x" data-id="${esc(id)}" aria-label="Remove">✕</button></span>`).join("") || '<span class="hint">Nobody selected (travelling alone, or not decided yet)</span>';
     $("trChips").querySelectorAll("button").forEach(b => b.onclick = () => { delete withIds[b.dataset.id]; refresh(); });
   };
   $("trAddWith").onclick = () => { const v = $("trWith").value; if (v) { withIds[v] = true; refresh(); } };
@@ -1170,28 +1169,62 @@ function travelDialog() {
     if ($("trFrom").value.trim()) rec.from = $("trFrom").value.trim();
     if (rec.mode === "drive" && +$("trSeats").value > 0) rec.seats = Math.floor(+$("trSeats").value);
     if (Object.keys(withIds).length) rec.with = withIds;
-    store.setTravel(uid, rec); $("travelDlg").close();
+    if ($("trEmerg").value.trim()) rec.emerg = $("trEmerg").value.trim();
+    if ($("trNotes").value.trim()) rec.notes = $("trNotes").value.trim();
+    const u = { [`travel/${uid}`]: rec };
+    Object.keys(withIds).forEach(id => { if (!(cur.with && cur.with[id])) u[`travelOk/${id}/${uid}`] = null; }); // new request: they get asked afresh
+    store.setMeals(u); $("travelDlg").close();
   };
   $("trClear").onclick = () => { store.setTravel(uid, null); $("travelDlg").close(); };
   $("trCancel").onclick = () => $("travelDlg").close();
   $("travelDlg").showModal();
 }
+function pairs() { // who is travelling with whom: confirmed pairs, plus requests still waiting
+  const tr = state.travel || {}, ok = state.travelOk || {}, mem = state.members || {};
+  const conf = {}, wait = {};
+  Object.keys(tr).forEach(a => Object.keys((tr[a] || {}).with || {}).forEach(b => {
+    if (!mem[b]) return; const r = (ok[b] || {})[a];
+    if (r === true) { (conf[a] = conf[a] || new Set()).add(b); (conf[b] = conf[b] || new Set()).add(a); }
+    else if (r !== false) (wait[a] = wait[a] || new Set()).add(b);
+  }));
+  return { conf, wait };
+}
 function renderTravel() {
   const box = $("travelBox").querySelector(".inner"); if (!state.sections || busy(box)) return;
-  const tr = state.travel || {}, mem = members();
-  const comp = id => { const s = new Set(Object.keys((tr[id] || {}).with || {})); Object.keys(tr).forEach(o => { if (o !== id && ((tr[o] || {}).with || {})[id]) s.add(o); }); return [...s].filter(x => (state.members || {})[x]).map(nameOf).sort(); };
+  const tr = state.travel || {}, mem = members(), { conf, wait } = pairs(), t = state.trip || {}, seeEmerg = isAdmin() || isCoord();
   const rows = mem.filter(m => tr[m.id]).map(m => ({ id: m.id, name: m.name, ...tr[m.id] })).sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999") || (a.time || "99").localeCompare(b.time || "99") || a.name.localeCompare(b.name));
   const groups = new Map(); rows.forEach(r => { const k = r.date || ""; (groups.get(k) || groups.set(k, []).get(k)).push(r); });
   let h = "";
+  const info = [t.start || t.end ? ["Dates", [fmtDate(t.start), t.end ? "to " + fmtDate(t.end) : ""].filter(Boolean).join(" ")] : null, t.meet || t.meetTime ? ["Meeting point", [t.meet, t.meetTime ? "at " + t.meetTime : ""].filter(Boolean).join(" ")] : null, t.addr ? ["Destination", t.addr] : null, t.cost ? ["Cost per person", t.cost] : null].filter(Boolean);
+  if (info.length) h += `<dl class="kv">${info.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`;
   groups.forEach((rs, k) => {
     h += `<div class="tday"><b>${esc(k ? fmtDate(k) : "No date yet")}</b><ul class="pl">${rs.map(r => {
-      const w = comp(r.id), bits = [modeLabel(r.mode) + (r.mode === "drive" && r.seats ? `, ${r.seats} free ${r.seats === 1 ? "seat" : "seats"}` : ""), r.from ? "from " + r.from : "", w.length ? "with " + w.join(", ") : ""].filter(Boolean);
-      return `<li><span>${r.time ? esc(r.time) : "•"}</span><span><b>${esc(r.id === uid ? r.name + " (you)" : r.name)}</b> · ${esc(bits.join(" · "))}</span></li>`;
+      const w = [...(conf[r.id] || [])].map(nameOf).sort(), p = [...(wait[r.id] || [])].map(nameOf).sort();
+      const bits = [modeLabel(r.mode) + (r.mode === "drive" && r.seats ? `, ${r.seats} free ${r.seats === 1 ? "seat" : "seats"}` : ""), r.from ? "from " + r.from : "", w.length ? "with " + w.join(", ") : "", p.length ? "waiting for " + p.join(", ") + " to confirm" : ""].filter(Boolean);
+      const extra = [r.notes ? "Note: " + r.notes : "", r.emerg && (seeEmerg || r.id === uid) ? "Emergency contact: " + r.emerg : ""].filter(Boolean);
+      return `<li><span>${r.time ? esc(r.time) : "•"}</span><span><b>${esc(r.id === uid ? r.name + " (you)" : r.name)}</b> · ${esc(bits.join(" · "))}${extra.length ? `<br><span class="hint">${esc(extra.join(" · "))}</span>` : ""}</span></li>`;
     }).join("")}</ul></div>`;
   });
   const none = mem.filter(m => !tr[m.id]).map(m => m.name);
   h = (h || '<p class="hint">Nobody has added a travel plan yet. Tap “My travel plan” above.</p>') + (none.length && rows.length ? `<p class="hint">Not added yet: ${esc(none.join(", "))}</p>` : "");
   box.innerHTML = h;
+}
+
+/* ---- "X says they are travelling with you": confirm or decline ---- */
+function renderRequests() {
+  const box = $("reqBox"); if (!state.sections) { box.textContent = ""; return; }
+  const tr = state.travel || {}, ok = state.travelOk || {}, mem = state.members || {};
+  const asks = Object.keys(tr).filter(a => a !== uid && mem[a] && (tr[a].with || {})[uid] && (ok[uid] || {})[a] === undefined);
+  const sig = JSON.stringify(asks.map(a => [a, tr[a].date, tr[a].time, tr[a].mode]));
+  if (box.dataset.sig === sig) return; box.dataset.sig = sig; box.textContent = "";
+  asks.forEach(a => {
+    const r = tr[a], when = [r.date ? fmtDate(r.date) : "", r.time || ""].filter(Boolean).join(" at "), n = document.createElement("div"); n.className = "notice";
+    const sp = document.createElement("span"); sp.textContent = `🧳 ${mem[a].name} says they are travelling with you (${modeLabel(r.mode)}${when ? ", " + when : ""}${r.from ? ", from " + r.from : ""}). Is that right?`;
+    const yes = document.createElement("button"); yes.className = "primary"; yes.textContent = "Yes, confirm";
+    const no = document.createElement("button"); no.textContent = "No";
+    yes.onclick = () => backend.patch({ [`travelOk/${uid}/${a}`]: true }); no.onclick = () => backend.patch({ [`travelOk/${uid}/${a}`]: false });
+    n.append(sp, yes, no); box.append(n);
+  });
 }
 
 /* ---- food needs (admin and cook only) ---- */
@@ -1275,7 +1308,7 @@ function remindDialog() {
 }
 
 /* ---- backup and restore (admin) ---- */
-const BACKUP_KEYS = ["sections", "items", "members", "trip", "travel", "needs", "meals", "removed", "blocked"];
+const BACKUP_KEYS = ["sections", "items", "members", "trip", "travel", "travelOk", "needs", "meals", "removed", "blocked"];
 $("bkSave").onclick = () => {
   const o = { _type: "keta-backup", _v: 1, listId, savedAt: new Date().toISOString() };
   BACKUP_KEYS.forEach(k => { if (state[k] !== undefined) o[k] = state[k]; });
@@ -1301,8 +1334,8 @@ const baseTitle = document.title;
 const SHARE = {
   journey: { label: "Journey Mode", icon: "🚗", hours: 12, minMs: 15000, heartbeatMs: 60000, minDist: 30, high: true,
     blurb: "For the trip to and from Keta.", cadence: "about every minute while you are moving, less when you are standing still." },
-  ministry: { label: "Ministry Mode", icon: "🙏", hours: 8, minMs: 60000, heartbeatMs: 300000, minDist: 60, high: false,
-    blurb: "For ministry outings. Check in or ask for help.", cadence: "every few minutes, using the phone's low-power location." },
+  ministry: { label: "Ministry Mode", icon: "🎒", hours: 8, minMs: 60000, heartbeatMs: 300000, minDist: 60, high: false,
+    blurb: "For Field Ministry. Check in or ask for help.", cadence: "every few minutes, using the phone's low-power location." },
 };
 const shareKey = "keta-share-" + listId + "-" + uid;
 const share = { mode: null, until: 0, startedAt: 0, watch: null, hi: null, lastSent: null, lastSentAt: 0, stillSince: 0, lowPower: false, wake: null, wakeWanted: false, batt: null, lastFix: null, timer: null, msg: "" };
@@ -1560,16 +1593,16 @@ setInterval(() => { if (view === "loc" && document.visibilityState === "visible"
 
 /* ---- install as an app, offline ---- */
 let installEvt = null;
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("installBtn").style.display = ""; });
+addEventListener("appinstalled", () => { installEvt = null; $("installBtn").style.display = "none"; $("installHelp").style.display = "none"; });
 $("installBtn").onclick = async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch {} installEvt = null; $("installBtn").style.display = "none"; };
-if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone) $("iosHint").style.display = "";
-function setManifest() { // launching the installed app opens this list as this person
-  try {
-    const base = location.origin + location.pathname.replace(/[^/]*$/, "");
-    const m = { name: "Keta Packing List", short_name: "Keta List", start_url: personalLink(), scope: base, display: "standalone", background_color: "#f7f5f0", theme_color: "#1f6f8b",
-      icons: [{ src: base + "icon-192.png", sizes: "192x192", type: "image/png" }, { src: base + "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }] };
-    const l = document.querySelector('link[rel="manifest"]'); if (l) l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: "application/manifest+json" }));
-  } catch {}
+if (!standalone) { // always show how to install by hand, in case the browser doesn't offer the button
+  const ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua), android = /android/i.test(ua);
+  $("installHelp").textContent = ios ? "To put this on your iPhone: open this page in Safari, tap the Share button, then “Add to Home Screen”."
+    : android ? "To install: open the browser menu (⋮) and tap “Install app” or “Add to Home screen”."
+    : "To install on a computer: click the install icon at the right end of the address bar, or open the browser menu and choose “Install”.";
+  $("installHelp").style.display = "";
 }
 const setOffline = () => { $("offlineBar").style.display = navigator.onLine ? "none" : ""; };
 addEventListener("online", setOffline); addEventListener("offline", setOffline); setOffline();
@@ -1577,6 +1610,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigat
 
 /* ================= start ================= */
 async function start() {
+  if (needOpen) { recoveryScreen("Open your list", "Paste the personal link you saved (best, so you stay the same person), or the list link you were sent.", true); return; }
   let name = localStorage.getItem(nameKey);
   if (!name) {
     const dlg = $("nameDlg"); dlg.showModal();
@@ -1619,7 +1653,7 @@ async function start() {
     localStorage.setItem(adminAtKey, String(Date.now() + 5));
     adminOk = true; render();
   }
-  setManifest(); resumeSharing();
+  resumeSharing();
 }
 start();
 </script>

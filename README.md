@@ -54,7 +54,7 @@ Open your site. It creates a private list link like `...?list=keta-ab12cd34ef`. 
 
 ## New in this version
 
-**Files to upload to GitHub** (all in the same folder as `index.html`): `index.html`, `sw.js`, `manifest.webmanifest`, `leaflet.js`, `leaflet.css`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`. Keep your own `config.js`.
+**Files to upload to GitHub** (all in the same folder as `index.html`): `index.html`, `sw.js`, `manifest.json`, `leaflet.js`, `leaflet.css`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`. Keep your own `config.js`.
 
 - **Compact view**, **Install as an app**, **offline support** (last saved list opens without signal; ticks sync when back online if the page stays open).
 - **Trip details**, **My travel plan** (date, time, how, who with), **Remind everyone** (WhatsApp), **Add to calendar**.
