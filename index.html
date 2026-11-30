@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8C%B4%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#1f6f8b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Keta List">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Keta Packing List</title>
 <style>
 :root{--bg:#f7f5f0;--card:#fff;--ink:#1d2a3a;--mute:#6b7685;--line:#e4e0d6;--accent:#1f6f8b;--me:#1f6f8b;--other:#d9822b;--ok:#2f8f5b}
@@ -75,13 +81,62 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .choices{display:flex;flex-direction:column;gap:8px}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);max-width:340px}
 dialog form{display:flex;flex-direction:column;gap:10px}
+.more{font-size:.72rem;padding:3px 8px;border-radius:999px;color:var(--mute)}
+input[type=date],input[type=time],select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;max-width:100%}
+textarea{width:100%;min-height:64px;resize:vertical}
+dialog{max-height:92vh;overflow:auto}
+dialog label.f{display:flex;flex-direction:column;gap:3px;font-size:.84rem;color:var(--mute)}
+dialog label.f input[type=text]{width:100%}
+.count{font-size:1.25rem;font-weight:700;color:var(--accent);margin:4px 0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:6px 0 10px;font-size:.92rem}
+.kv dt{color:var(--mute)}.kv dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+details.card>summary{cursor:pointer;font-weight:700;list-style:none}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:"▾";float:right;color:var(--mute)}
+details.card[open]>summary::after{content:"▴"}
+details.card .inner{margin-top:8px;font-size:.92rem}
+.tday{margin-bottom:8px}.tday>b{font-size:.9rem}
+.warn{color:#b3261e;font-size:.76rem}
+.mealrow{display:grid;grid-template-columns:62px 1fr;gap:6px;padding:6px 0;border-top:1px solid var(--line);align-items:start}
+.mealrow .ms{display:flex;flex-direction:column;gap:4px}
+.mealrow input[type=text]{width:100%;padding:5px 8px;font-size:.88rem}
+.sup{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:4px 0 8px;font-size:.88rem}
+.sup .cover{grid-column:1/-1;margin-bottom:4px}
+.offline{background:#ffe9e6;color:#6b1a10;border:1px solid #f1b0a7;border-radius:10px;padding:10px 12px;font-size:.88rem;margin-bottom:12px}
+.viewbar label{display:flex;gap:8px;align-items:center;font-size:.92rem}
+.need b.al{color:#b3261e}
+.tabs{display:flex;gap:6px;margin:0 0 12px}
+.tabs button{flex:1;padding:10px 8px;font-weight:600;border-radius:10px}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.sharebar{position:sticky;top:0;z-index:60;display:flex;gap:10px;align-items:center;background:#b3261e;color:#fff;border-radius:10px;padding:9px 12px;margin:0 0 10px;font-size:.88rem}
+.sharebar span.t{flex:1}.sharebar button{background:#fff;color:#b3261e;border-color:#fff;font-weight:700;padding:5px 12px}
+.sharebar .dot,.dotl{width:10px;height:10px;border-radius:50%;background:#fff;flex:none;animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}100%{box-shadow:0 0 0 10px rgba(255,255,255,0)}}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.tile{display:flex;flex-direction:column;gap:4px;text-align:left;padding:12px;border-radius:12px;line-height:1.3}
+.tile b{font-size:1.02rem}.tile small{color:var(--mute);font-size:.8rem}
+button.danger{background:#b3261e;border-color:#b3261e;color:#fff}
+.cl{margin:6px 0;padding-left:18px;font-size:.88rem}.cl li{margin:5px 0}
+#map{height:340px;border-radius:12px;border:1px solid var(--line);margin:8px 0;z-index:1}
+.pin{width:34px;height:34px;border-radius:50%;background:#1f6f8b;color:#fff;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font:700 12px system-ui}
+.pin.slow{background:#c9a227}.pin.stale{background:#8a919b}.pin.alert{background:#b3261e;animation:pulse2 1.2s infinite}
+@keyframes pulse2{0%{box-shadow:0 0 0 0 rgba(179,38,30,.7)}100%{box-shadow:0 0 0 14px rgba(179,38,30,0)}}
+.lrow{display:grid;grid-template-columns:18px 1fr;gap:2px 8px;padding:7px 0;border-top:1px solid var(--line);font-size:.9rem}
+.lrow .sub2{grid-column:2;color:var(--mute);font-size:.8rem}
+.lrow.al{background:rgba(179,38,30,.08);border-radius:8px;padding:7px 6px}
+.note{border-left:4px solid #c9a227;background:rgba(201,162,39,.12);border-radius:8px;padding:8px 10px;font-size:.85rem;margin:8px 0}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>🌴 Keta Packing List</h1>
   <p class="sub">Tick your own box. Everyone else's ticks show up live beside it.</p>
+  <div class="sharebar" id="shareBar" style="display:none"></div>
+  <div class="tabs"><button data-view="list" class="on">📋 Packing list</button><button data-view="loc">📍 Location</button></div>
+  <div id="viewList">
   <div id="banner"></div>
+  <div class="offline" id="offlineBar" style="display:none">You're offline. You can still tick things. They're saved on this device and should sync when you're back online. Keep this page open until then.</div>
   <div id="notice"></div>
   <div class="card">
     <div class="people" id="people"></div>
@@ -91,8 +146,13 @@ dialog form{display:flex;flex-direction:column;gap:10px}
     </div>
     <p class="hint" style="margin:8px 0 0">Send this link to your friend. Anyone with it can edit the list.</p>
     <p class="hint" style="margin:10px 0 0"><button id="mine">Copy my personal link</button> Open it on your other devices to stay the same person. Keep it private: whoever opens it becomes you.</p>
+    <p class="hint" style="margin:10px 0 0"><button id="installBtn" style="display:none">📲 Install as an app</button><span id="iosHint" style="display:none">To put this on your iPhone home screen: tap the Share button, then “Add to Home Screen”.</span></p>
   </div>
   <div class="card"><button id="readyBtn" class="primary" style="width:100%">🧭 Are we ready for the trip?</button><p class="hint" style="margin:6px 0 0">See how the food, kitchen items and packing are coming along for everyone.</p></div>
+  <div class="card" id="tripCard"></div>
+  <details class="card" id="travelBox" data-k="travel"><summary>✈️ Who is travelling how</summary><div class="inner"></div></details>
+  <details class="card" id="mealBox" data-k="meal"><summary>🍽 Meal plan &amp; food supply</summary><div class="inner"></div></details>
+  <details class="card" id="needsBox" data-k="needs" style="display:none"><summary>🥗 Food needs &amp; allergies</summary><div class="inner"></div></details>
   <div class="card" id="adminTools" style="display:none">
     <b>Admin tools</b>
     <p class="hint" style="margin:4px 0 8px">Download everything people say they will bring: by person and by list.</p>
@@ -101,12 +161,26 @@ dialog form{display:flex;flex-direction:column;gap:10px}
       <button id="dlCsv">Download spreadsheet (CSV)</button>
       <button id="dlPrint">Print / save as PDF</button>
     </div>
+    <p class="hint" style="margin:12px 0 6px">Backup: save the whole list (items, ticks, people, trip details, meal plan, food needs) to a file, or restore from one.</p>
+    <div class="dl">
+      <button id="bkSave">Download full backup (.json)</button>
+      <button id="bkLoad">Restore from backup…</button>
+      <input type="file" id="bkFile" accept=".json,application/json" style="display:none">
+    </div>
 
   </div>
+  <div class="card viewbar"><label><input type="checkbox" id="compact"> Compact view: show just my boxes (tap “Others” on an item to see everyone)</label></div>
   <div id="sections"></div>
   <div class="card newsec">
     <input type="text" id="newsec" placeholder="New section (e.g. Beach gear)">
     <button id="addsec" class="primary">Add section</button>
+  </div>
+  </div>
+
+  <div id="viewLoc" style="display:none">
+    <div class="card" id="locMe"></div>
+    <div class="card" id="coordBox" style="display:none"></div>
+    <div class="card" id="locInfo"></div>
   </div>
 </div>
 
@@ -133,6 +207,73 @@ dialog form{display:flex;flex-direction:column;gap:10px}
     <input type="text" id="pdNote" maxlength="40" placeholder="Optional: how much? e.g. 3 kg, 2 crates" style="width:100%">
     <div class="err" id="pdErr"></div>
     <div class="row"><button type="button" class="primary" id="pdSave">Save</button><button type="button" id="pdRemove">Remove my pledge</button><button type="button" id="pdCancel">Cancel</button></div>
+  </div>
+</dialog>
+
+<dialog id="consentDlg" style="max-width:440px;width:94vw">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <b id="csTitle"></b>
+    <div id="csBody"></div>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-size:.9rem"><input type="checkbox" id="csAgree" style="margin-top:3px"> <span>I understand and agree to share my location in this way.</span></label>
+    <div class="err" id="csErr" style="color:#b3261e;font-size:.85rem"></div>
+    <div class="row"><button type="button" class="primary" id="csStart" disabled>Start sharing</button><button type="button" id="csCancel">Cancel</button></div>
+  </div>
+</dialog>
+
+<dialog id="helpDlg" style="max-width:400px;width:94vw">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <b>🆘 Ask the coordinators for help</b>
+    <div class="hint">They will see a red alert with your location. Add a short note if you can.</div>
+    <input type="text" id="hpNote" maxlength="100" placeholder="e.g. Car broke down, near the junction" style="width:100%">
+    <div class="row"><button type="button" class="danger" id="hpSend">Send alert</button><button type="button" id="hpCancel">Cancel</button></div>
+  </div>
+</dialog>
+
+<dialog id="tripDlg" style="max-width:440px;width:94vw">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <b>Trip details</b>
+    <div class="row"><label class="f">First day<input type="date" id="tpStart"></label><label class="f">Last day<input type="date" id="tpEnd"></label></div>
+    <div class="row"><label class="f" style="flex:1">Meeting point<input type="text" id="tpMeet" maxlength="80" placeholder="e.g. Circle bus stop"></label><label class="f">Meet at<input type="time" id="tpMeetTime"></label></div>
+    <label class="f">Destination / address<input type="text" id="tpAddr" maxlength="120" placeholder="Where we are staying in Keta"></label>
+    <label class="f">Cost per person<input type="text" id="tpCost" maxlength="60" placeholder="e.g. GH₵ 1,200"></label>
+    <label class="f">Emergency contacts (name and number, one per line)<textarea id="tpEmerg" maxlength="400"></textarea></label>
+    <label class="f">Notes (transport, house rules, anything else)<textarea id="tpNotes" maxlength="600"></textarea></label>
+    <div class="row"><button type="button" class="primary" id="tpSave">Save</button><button type="button" id="tpCancel">Cancel</button></div>
+  </div>
+</dialog>
+
+<dialog id="travelDlg" style="max-width:440px;width:94vw">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <b>My travel plan</b>
+    <label class="f">How I'll get there<select id="trMode"></select></label>
+    <div class="row"><label class="f">Departure date<input type="date" id="trDate"></label><label class="f">Departure time<input type="time" id="trTime"></label></div>
+    <label class="f">Leaving from<input type="text" id="trFrom" maxlength="60" placeholder="e.g. Accra, Madina"></label>
+    <label class="f" id="trSeatsWrap">Free seats in my car<input type="number" id="trSeats" min="0" max="12" value="0" style="width:80px"></label>
+    <div class="f">Travelling with
+      <div class="row" style="margin-top:2px"><select id="trWith" style="flex:1"></select><button type="button" id="trAddWith">Add</button></div>
+      <div id="trChips" class="chips" style="margin-top:6px"></div>
+    </div>
+    <div class="row"><button type="button" class="primary" id="trSave">Save</button><button type="button" id="trClear">Remove my plan</button><button type="button" id="trCancel">Cancel</button></div>
+  </div>
+</dialog>
+
+<dialog id="needsDlg" style="max-width:420px;width:94vw">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <b>My food needs</b>
+    <div class="hint">Only the admin and the cook can see this, so meals can be planned safely for everyone.</div>
+    <label class="f">Allergies or foods I can't eat<input type="text" id="ndAllergy" maxlength="120" placeholder="e.g. peanuts, shellfish"></label>
+    <label class="f">Diet<input type="text" id="ndDiet" maxlength="80" placeholder="e.g. vegetarian, no pork"></label>
+    <label class="f">Anything else for the cook<input type="text" id="ndNotes" maxlength="120" placeholder="e.g. not too spicy"></label>
+    <div class="row"><button type="button" class="primary" id="ndSave">Save</button><button type="button" id="ndClear">Clear mine</button><button type="button" id="ndCancel">Cancel</button></div>
+  </div>
+</dialog>
+
+<dialog id="remindDlg" style="max-width:480px;width:94vw">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <b>Remind everyone</b>
+    <div class="hint">Edit the message if you like, then send it to your group chat.</div>
+    <textarea id="rmText" style="min-height:180px"></textarea>
+    <div class="row"><button type="button" class="primary" id="rmWa">Open WhatsApp</button><button type="button" id="rmCopy">Copy message</button><button type="button" id="rmClose">Close</button></div>
   </div>
 </dialog>
 
@@ -177,10 +318,11 @@ import { FIREBASE_CONFIG } from "./config.js";
 const params = new URLSearchParams(location.search);
 // Links often pick up stray spaces or line breaks (%0A) when copied or pasted in chats. Keep only safe characters.
 const clean = v => String(v || "").replace(/[^A-Za-z0-9_-]/g, "");
-let listId = clean(params.get("list"));
+let listId = clean(params.get("list")) || clean((() => { try { return localStorage.getItem("keta-last-list"); } catch { return ""; } })());
 if (!listId) {
   listId = "keta-" + Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 6);
 }
+try { localStorage.setItem("keta-last-list", listId); } catch {}
 const uidKey = "keta-uid", nameKey = "keta-name";
 const adminKey = "keta-admin-" + listId, adminAtKey = "keta-adminAt-" + listId, copiedKey = "keta-copied-" + listId;
 
@@ -194,7 +336,7 @@ if (params.get("me")) {
   params.delete("me"); params.delete("n"); params.delete("k"); params.delete("a");
 }
 params.set("list", listId);
-history.replaceState(null, "", "?" + params.toString());
+history.replaceState(null, "", "?" + params.toString() + location.hash);
 let uid = localStorage.getItem(uidKey);
 if (!uid) { uid = "u" + Math.random().toString(36).slice(2, 10); localStorage.setItem(uidKey, uid); }
 const shareUrl = () => location.origin + location.pathname + "?list=" + encodeURIComponent(listId);
@@ -226,7 +368,9 @@ const GEAR = [
   ["Kitchen: Utensils & prep", [["Chopping board", 2], ["Knives", 2], ["Spatula", 2], ["Ladle", 1], ["Perforated spoon", 1], ["Colander", 1]]],
   ["Kitchen: Dishes & serving", [["Plates"], ["Plastic bowls"], ["Earthenware bowl", 1], ["Bowls for washing dishes", 2], ["Personal spoons or plastic spoons"]]],
   ["Household & cleaning", [["Electric iron", 1], ["Buckets", 2], ["Kitchen towels", 2]]],
+  ["Water & first aid (group)", [["Drinking water: dispenser or jerrycans", 3], ["Water purification tablets or filter", 1], ["Group first aid kit", 2], ["Oral rehydration salts (group supply)", 2], ["Malaria prevention / treatment (group supply)", 1], ["Pain & fever relief (group supply)", 1], ["Plasters, bandages & antiseptic", 2], ["Insect repellent: group spray or coils", 2], ["Sunscreen (group)", 2]]],
 ];
+const WATER_FROM = 4; // index of the first section added after the original kitchen lists
 function baseSeed() {
   const sections = {}, items = {}; let n = 0;
   SEED.forEach(([name, kind, list], si) => {
@@ -236,12 +380,12 @@ function baseSeed() {
   });
   return { sections, items };
 }
-function gearSeed() {
+function gearSeed(from = 0) {
   const sections = {}, items = {}; let n = 0;
   GEAR.forEach(([name, list], gi) => {
     const sid = "k" + String(gi + 1).padStart(2, "0");
-    sections[sid] = { name, order: 11 + gi, kind: "gear", public: true };
-    list.forEach(([text, slots]) => { const it = { text, section: sid, order: ++n }; if (slots) it.slots = slots; items["g" + String(n).padStart(2, "0")] = it; });
+    if (gi >= from) sections[sid] = { name, order: 11 + gi, kind: "gear", public: true };
+    list.forEach(([text, slots]) => { n++; if (gi < from) return; const it = { text, section: sid, order: n }; if (slots) it.slots = slots; items["g" + String(n).padStart(2, "0")] = it; });
   });
   return { sections, items };
 }
@@ -320,7 +464,7 @@ const store = {
     if (!d.sections) { // brand-new list: this person is the admin
       const a = baseSeed(), g = gearSeed();
       admin = { code: newCode() }; admin.hash = await sha256(admin.code);
-      Object.assign(u, { sections: { ...a.sections, ...g.sections }, items: { ...a.items, ...g.items }, owner: id, adminHash: admin.hash, version: 2, gearSeeded: true });
+      Object.assign(u, { sections: { ...a.sections, ...g.sections }, items: { ...a.items, ...g.items }, owner: id, adminHash: admin.hash, version: 3, gearSeeded: true, waterSeeded: true });
     } else {
       if (d.blocked && d.blocked[id]) return { removed: true, blocked: true };
       if (d.removed && d.removed[id]) return { removed: true };
@@ -345,6 +489,7 @@ const store = {
   removeMember(id, name, itemIds, forever) {
     const u = { [`members/${id}`]: null, [forever ? `blocked/${id}` : `removed/${id}`]: name || true };
     itemIds.forEach(i => { u[`items/${i}/checks/${id}`] = null; u[`items/${i}/pledges/${id}`] = null; });
+    u[`travel/${id}`] = null; u[`needs/${id}`] = null; u[`locations/${id}`] = null; u[`sharing/${id}`] = null;
     return backend.patch(u);
   },
   allowBack: id => backend.patch({ [`removed/${id}`]: null, [`blocked/${id}`]: null }),
@@ -352,6 +497,12 @@ const store = {
   setAccess: (id, acc) => backend.patch({ [`members/${id}/access`]: Object.keys(acc).length ? acc : null, [`members/${id}/accessAt`]: Date.now() }),
   setSlots: (iid, n) => backend.patch({ [`items/${iid}/slots`]: n || null }),
   setPublic: (sid, v) => backend.patch({ [`sections/${sid}/public`]: v }),
+  setTrip: t => backend.patch({ trip: t }),
+  setTravel: (id, r) => backend.patch({ [`travel/${id}`]: r }),
+  setNeeds: (id, r) => backend.patch({ [`needs/${id}`]: r }),
+  setCook: (id, v) => backend.patch({ [`members/${id}/cook`]: v ? true : null }),
+  setMeals: u => backend.patch(u),
+  setCoord: (id, v) => backend.patch({ [`members/${id}/coord`]: v ? true : null }),
 };
 
 /* ================= UI helpers ================= */
@@ -474,6 +625,16 @@ function personDialog(p) {
     });
     body.append(ul);
   });
+  if (p.id !== state.owner) {
+    const lab = document.createElement("label"); lab.style.cssText = "display:flex;gap:8px;align-items:center;margin-top:12px;font-size:.88rem";
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!((state.members || {})[p.id] || {}).cook;
+    cb.onchange = () => store.setCook(p.id, cb.checked);
+    lab.append(cb, document.createTextNode(" Cook: can see everyone's food needs and edit the meal plan")); body.append(lab);
+    const lab2 = document.createElement("label"); lab2.style.cssText = "display:flex;gap:8px;align-items:center;margin-top:8px;font-size:.88rem";
+    const cb2 = document.createElement("input"); cb2.type = "checkbox"; cb2.checked = !!((state.members || {})[p.id] || {}).coord;
+    cb2.onchange = () => store.setCoord(p.id, cb2.checked);
+    lab2.append(cb2, document.createTextNode(" Coordinator: can see members' shared locations on the live map")); body.append(lab2);
+  }
   $("ppTitle").textContent = p.name;
   $("ppSummary").textContent = (packed ? `${packed} ${packed === 1 ? "item" : "items"} selected` : "Nothing selected yet") + (days ? ` · ${days} person-days of food` : "") + (cans ? ` · ${cans} cans/tins` : "");
   $("ppClose").onclick = () => $("personDlg").close();
@@ -481,7 +642,7 @@ function personDialog(p) {
 }
 
 /* ---- readiness check (admin) ---- */
-const CRITICAL_GEAR = /gas|sauce ?pan|frying|plate|knive|bucket|washing|spoon|chopping|ladle/i;
+const CRITICAL_GEAR = /gas|sauce ?pan|frying|plate|knive|bucket|washing|spoon|chopping|ladle|drinking water|first aid|rehydration/i;
 function readiness() {
   const secs = Object.entries(state.sections || {}).map(([id, v]) => ({ id, ...v })).sort((a, b) => a.order - b.order);
   const items = Object.entries(state.items || {}).map(([id, v]) => ({ id, ...v }));
@@ -516,6 +677,8 @@ function readiness() {
   mainFood.filter(f => f.cover >= 0.25 && f.cover < 0.9).forEach(f => tips.push(`${f.text}: ${Math.round(f.cover * 100)}% covered, ${f.left} person-days to go`));
   gear.filter(g => !g.crit && g.claimed < g.need).forEach(g => tips.push(`${g.text}: ${g.claimed}/${g.need} taken`));
   gear.filter(g => g.crit && g.claimed > 0 && g.claimed < g.need).forEach(g => tips.push(`${g.text}: ${g.claimed}/${g.need} taken`));
+  if (state.trip && state.trip.start) { const nt = mem.filter(m => !(state.travel || {})[m.id]).length; if (nt) tips.push(`${nt} ${nt === 1 ? "person hasn't" : "people haven't"} added a travel plan yet`); }
+  else tips.push("Trip dates have not been set yet");
   if (mem.length < FOOD_PEOPLE) tips.push(`${mem.length} of ${FOOD_PEOPLE} expected people have joined the list`);
   const verdict = !mem.length ? "notyet" : (overall >= 0.85 && !blockers.length) ? "ready" : (overall < 0.55 || blockers.length >= 4) ? "notyet" : "almost";
   return { food, gear, people, foodScore, gearScore, peopleScore, overall, blockers, tips, verdict };
@@ -709,7 +872,8 @@ function render() {
         const claimed = Object.keys(it.checks || {}).length, full = !!(it.slots && claimed >= it.slots);
         if (!it.slots && who.length && who.every(p => it.checks && it.checks[p.id])) row.classList.add("alldone");
         if (it.slots) t.append(tag(full ? `✓ Full · ${claimed}/${it.slots} taken` : `${claimed}/${it.slots} taken`, `At most ${it.slots} ${it.slots === 1 ? "person" : "people"} can take this`));
-        who.forEach(p => {
+        const shown = compact && !openRows.has(it.id) ? who.filter(p => p.id === uid) : who;
+        shown.forEach(p => {
           const w = document.createElement("label"); w.className = "cb" + (p.id === uid ? " me" : "");
           const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!(it.checks && it.checks[p.id]);
           cb.style.accentColor = tickColor(p.id);
@@ -721,6 +885,13 @@ function render() {
           const sm = document.createElement("small"); sm.textContent = p.id === uid ? "You" : p.name;
           w.append(cb, sm); row.append(w);
         });
+        if (compact && who.some(p => p.id !== uid)) {
+          const others = who.filter(p => p.id !== uid), n = others.filter(p => it.checks && it.checks[p.id]).length;
+          const mb = document.createElement("button"); mb.className = "more";
+          mb.textContent = openRows.has(it.id) ? "Hide others ▴" : `Others ${n}/${others.length} ✓ ▾`;
+          mb.onclick = () => { openRows.has(it.id) ? openRows.delete(it.id) : openRows.add(it.id); render(); };
+          row.append(mb);
+        }
       }
 
       if (admin && mode === "tick" && kindOf(s) === "gear") {
@@ -793,6 +964,7 @@ function render() {
     add.append(inp, btn); card.append(add); host.append(card);
   });
   if (focusId) { const el = host.querySelector(`[data-draft="${focusId}"]`); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
+  try { renderExtras(); } catch (e) { console.error(e); }
 }
 
 $("addsec").onclick = async () => {
@@ -903,6 +1075,506 @@ function showRemoved() {
   recoveryScreen("This device was removed from the list.", "If this is your second phone or browser, paste your personal link below to continue as yourself. Otherwise, ask the admin to allow you back.");
 }
 
+/* ================= trip, travel, food needs, meal plan ================= */
+const MODES = [["drive", "Own car (I'm driving)"], ["pass", "Car (as a passenger)"], ["bus", "Bus / coach"], ["trotro", "Trotro / shared taxi"], ["fly", "Flight"], ["other", "Other"]];
+const modeLabel = k => (MODES.find(m => m[0] === k) || [0, "Not set"])[1];
+const fmtDate = d => { if (!d) return ""; const x = new Date(d + "T00:00"); return isNaN(x) ? "" : x.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" }); };
+const daysTo = d => { const x = new Date(d + "T00:00"); if (isNaN(x)) return null; const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((x - t) / 864e5); };
+const meRec = () => (state.members || {})[uid] || {};
+const canPlan = () => isAdmin() || !!meRec().cook;
+const busy = box => box.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+const openRows = new Set();
+let compact = true; try { compact = localStorage.getItem("keta-compact") !== "0"; } catch {}
+$("compact").checked = compact;
+$("compact").onchange = () => { compact = $("compact").checked; try { localStorage.setItem("keta-compact", compact ? "1" : "0"); } catch {} openRows.clear(); render(); };
+const openCards = (() => { try { return new Set(JSON.parse(localStorage.getItem("keta-open") || "[]")); } catch { return new Set(); } })();
+document.querySelectorAll("details[data-k]").forEach(d => {
+  d.open = openCards.has(d.dataset.k);
+  d.addEventListener("toggle", () => { d.open ? openCards.add(d.dataset.k) : openCards.delete(d.dataset.k); try { localStorage.setItem("keta-open", JSON.stringify([...openCards])); } catch {} });
+});
+$("trMode").innerHTML = MODES.map(m => `<option value="${m[0]}">${esc(m[1])}</option>`).join("");
+
+function renderExtras() { renderTrip(); renderTravel(); renderMeals(); renderNeeds(); renderLocation(); }
+
+/* ---- trip details ---- */
+function tripCountdown(t) {
+  if (!t.start) return "";
+  const d = daysTo(t.start), e = t.end ? daysTo(t.end) : null;
+  if (e !== null && e < 0) return "The trip is over. We hope it was wonderful! 🌴";
+  if (d === null) return "";
+  return d > 1 ? `${d} days to go` : d === 1 ? "Tomorrow! 🎒" : d === 0 ? "Today is the day! 🎉" : "We're on the trip! 🌴";
+}
+function renderTrip() {
+  const box = $("tripCard"); if (!state.sections || busy(box)) return;
+  const t = state.trip || {}, admin = isAdmin(), rows = [];
+  if (t.start || t.end) rows.push(["Dates", [fmtDate(t.start), t.end ? "to " + fmtDate(t.end) : ""].filter(Boolean).join(" ")]);
+  if (t.meet || t.meetTime) rows.push(["Meeting point", [t.meet, t.meetTime ? "at " + t.meetTime : ""].filter(Boolean).join(" ")]);
+  if (t.addr) rows.push(["Destination", t.addr]);
+  if (t.cost) rows.push(["Cost per person", t.cost]);
+  if (t.emerg) rows.push(["Emergency contacts", t.emerg]);
+  if (t.notes) rows.push(["Notes", t.notes]);
+  const cd = tripCountdown(t);
+  box.innerHTML = `<b>🗓 Trip details</b>${cd ? `<div class="count" id="tpCount">${esc(cd)}</div>` : ""}` +
+    (rows.length ? `<dl class="kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : `<p class="hint" style="margin:6px 0">${admin ? "Nothing here yet. Tap “Edit trip details” to add the dates, meeting point and more." : "The admin hasn't added the trip details yet."}</p>`) +
+    `<div class="row2"><button id="tpMine" class="primary">✈️ My travel plan</button><button id="tpNeeds">🥗 My food needs</button>${t.start ? '<button id="tpCal">📅 Add to my calendar</button>' : ""}${admin ? '<button id="tpEdit">✏️ Edit trip details</button><button id="tpRemind">📣 Remind everyone</button>' : ""}</div>`;
+  $("tpMine").onclick = travelDialog; $("tpNeeds").onclick = needsDialog;
+  if ($("tpCal")) $("tpCal").onclick = addToCalendar;
+  if (admin) { $("tpEdit").onclick = tripDialog; $("tpRemind").onclick = remindDialog; }
+}
+function tripDialog() {
+  const t = state.trip || {};
+  [["tpStart", "start"], ["tpEnd", "end"], ["tpMeet", "meet"], ["tpMeetTime", "meetTime"], ["tpAddr", "addr"], ["tpCost", "cost"], ["tpEmerg", "emerg"], ["tpNotes", "notes"]].forEach(([id, k]) => $(id).value = t[k] || "");
+  $("tpSave").onclick = () => {
+    const o = {}; [["tpStart", "start"], ["tpEnd", "end"], ["tpMeet", "meet"], ["tpMeetTime", "meetTime"], ["tpAddr", "addr"], ["tpCost", "cost"], ["tpEmerg", "emerg"], ["tpNotes", "notes"]].forEach(([id, k]) => { const v = $(id).value.trim(); if (v) o[k] = v; });
+    if (o.start && o.end && o.end < o.start) { alert("The last day can't be before the first day."); return; }
+    store.setTrip(Object.keys(o).length ? o : null); $("tripDlg").close();
+  };
+  $("tpCancel").onclick = () => $("tripDlg").close();
+  $("tripDlg").showModal();
+}
+function addToCalendar() {
+  const t = state.trip || {}; if (!t.start) return;
+  const ics = v => String(v || "").replace(/[\;,]/g, "\\$&").replace(/\r?\n/g, "\\n");
+  const day = (d, add = 0) => { const x = new Date(d + "T00:00"); x.setDate(x.getDate() + add); return x.getFullYear() + String(x.getMonth() + 1).padStart(2, "0") + String(x.getDate()).padStart(2, "0"); };
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Keta trip//EN",
+    "BEGIN:VEVENT", `UID:keta-${listId}-trip@keta`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${day(t.start)}`, `DTEND;VALUE=DATE:${day(t.end || t.start, 1)}`,
+    "SUMMARY:Keta trip 🌴", `LOCATION:${ics(t.addr)}`, `DESCRIPTION:${ics([t.meet && "Meet: " + t.meet + (t.meetTime ? " at " + t.meetTime : ""), t.notes].filter(Boolean).join("\n"))}`, "END:VEVENT"];
+  const tr = (state.travel || {})[uid];
+  if (tr && tr.date) {
+    const hhmm = (tr.time || "08:00").replace(":", "") + "00";
+    L.push("BEGIN:VEVENT", `UID:keta-${listId}-${uid}-depart@keta`, `DTSTAMP:${stamp}`, `DTSTART:${day(tr.date)}T${hhmm}`, `DURATION:PT1H`, `SUMMARY:My departure to Keta (${ics(modeLabel(tr.mode))})`, `LOCATION:${ics(tr.from)}`, "END:VEVENT");
+  }
+  L.push("END:VCALENDAR");
+  download("Keta_Trip.ics", L.join("\r\n"), "text/calendar");
+}
+
+/* ---- travel plans ---- */
+function travelDialog() {
+  const cur = (state.travel || {})[uid] || {}; let withIds = { ...(cur.with || {}) };
+  $("trMode").value = cur.mode || "drive"; $("trDate").value = cur.date || (state.trip && state.trip.start) || ""; $("trTime").value = cur.time || "";
+  $("trFrom").value = cur.from || ""; $("trSeats").value = cur.seats || 0;
+  const seatsVis = () => $("trSeatsWrap").style.display = $("trMode").value === "drive" ? "" : "none";
+  $("trMode").onchange = seatsVis; seatsVis();
+  const refresh = () => {
+    const opts = members().filter(m => m.id !== uid && !withIds[m.id]);
+    $("trWith").innerHTML = `<option value="">Select a person…</option>` + opts.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("");
+    $("trChips").innerHTML = Object.keys(withIds).map(id => `<span class="chip">${esc(nameOf(id))} <button type="button" class="x" data-id="${esc(id)}" aria-label="Remove">✕</button></span>`).join("") || '<span class="hint">Nobody selected (travelling alone, or not decided yet)</span>';
+    $("trChips").querySelectorAll("button").forEach(b => b.onclick = () => { delete withIds[b.dataset.id]; refresh(); });
+  };
+  $("trAddWith").onclick = () => { const v = $("trWith").value; if (v) { withIds[v] = true; refresh(); } };
+  refresh();
+  $("trSave").onclick = () => {
+    const rec = { mode: $("trMode").value };
+    if ($("trDate").value) rec.date = $("trDate").value; if ($("trTime").value) rec.time = $("trTime").value;
+    if ($("trFrom").value.trim()) rec.from = $("trFrom").value.trim();
+    if (rec.mode === "drive" && +$("trSeats").value > 0) rec.seats = Math.floor(+$("trSeats").value);
+    if (Object.keys(withIds).length) rec.with = withIds;
+    store.setTravel(uid, rec); $("travelDlg").close();
+  };
+  $("trClear").onclick = () => { store.setTravel(uid, null); $("travelDlg").close(); };
+  $("trCancel").onclick = () => $("travelDlg").close();
+  $("travelDlg").showModal();
+}
+function renderTravel() {
+  const box = $("travelBox").querySelector(".inner"); if (!state.sections || busy(box)) return;
+  const tr = state.travel || {}, mem = members();
+  const comp = id => { const s = new Set(Object.keys((tr[id] || {}).with || {})); Object.keys(tr).forEach(o => { if (o !== id && ((tr[o] || {}).with || {})[id]) s.add(o); }); return [...s].filter(x => (state.members || {})[x]).map(nameOf).sort(); };
+  const rows = mem.filter(m => tr[m.id]).map(m => ({ id: m.id, name: m.name, ...tr[m.id] })).sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999") || (a.time || "99").localeCompare(b.time || "99") || a.name.localeCompare(b.name));
+  const groups = new Map(); rows.forEach(r => { const k = r.date || ""; (groups.get(k) || groups.set(k, []).get(k)).push(r); });
+  let h = "";
+  groups.forEach((rs, k) => {
+    h += `<div class="tday"><b>${esc(k ? fmtDate(k) : "No date yet")}</b><ul class="pl">${rs.map(r => {
+      const w = comp(r.id), bits = [modeLabel(r.mode) + (r.mode === "drive" && r.seats ? `, ${r.seats} free ${r.seats === 1 ? "seat" : "seats"}` : ""), r.from ? "from " + r.from : "", w.length ? "with " + w.join(", ") : ""].filter(Boolean);
+      return `<li><span>${r.time ? esc(r.time) : "•"}</span><span><b>${esc(r.id === uid ? r.name + " (you)" : r.name)}</b> · ${esc(bits.join(" · "))}</span></li>`;
+    }).join("")}</ul></div>`;
+  });
+  const none = mem.filter(m => !tr[m.id]).map(m => m.name);
+  h = (h || '<p class="hint">Nobody has added a travel plan yet. Tap “My travel plan” above.</p>') + (none.length && rows.length ? `<p class="hint">Not added yet: ${esc(none.join(", "))}</p>` : "");
+  box.innerHTML = h;
+}
+
+/* ---- food needs (admin and cook only) ---- */
+function needsDialog() {
+  const c = (state.needs || {})[uid] || {};
+  $("ndAllergy").value = c.allergy || ""; $("ndDiet").value = c.diet || ""; $("ndNotes").value = c.notes || "";
+  $("ndSave").onclick = () => { const o = {}; [["ndAllergy", "allergy"], ["ndDiet", "diet"], ["ndNotes", "notes"]].forEach(([id, k]) => { const v = $(id).value.trim(); if (v) o[k] = v; }); store.setNeeds(uid, Object.keys(o).length ? o : null); $("needsDlg").close(); };
+  $("ndClear").onclick = () => { store.setNeeds(uid, null); $("needsDlg").close(); };
+  $("ndCancel").onclick = () => $("needsDlg").close();
+  $("needsDlg").showModal();
+}
+function renderNeeds() {
+  const wrap = $("needsBox"), ok = isAdmin() || !!meRec().cook; wrap.style.display = ok && state.sections ? "" : "none";
+  const box = wrap.querySelector(".inner"); if (!ok || busy(box)) return;
+  const nd = state.needs || {}, mem = members(), have = mem.filter(m => nd[m.id]);
+  let h = have.length ? `<ul class="pl need">${have.map(m => { const n = nd[m.id]; return `<li><span>•</span><span><b>${esc(m.name)}</b>${n.allergy ? ` · <b class="al">Cannot eat: ${esc(n.allergy)}</b>` : ""}${n.diet ? ` · ${esc(n.diet)}` : ""}${n.notes ? ` · ${esc(n.notes)}` : ""}</span></li>`; }).join("")}</ul>` : '<p class="hint">Nobody has added any food needs yet.</p>';
+  const miss = mem.filter(m => !nd[m.id]).map(m => m.name);
+  if (miss.length && have.length) h += `<p class="hint">Not added (or none): ${esc(miss.join(", "))}</p>`;
+  box.innerHTML = h;
+}
+
+/* ---- meal plan ---- */
+function supplyList() {
+  const secs = Object.entries(state.sections || {}).map(([id, v]) => ({ id, ...v }));
+  const out = [];
+  Object.entries(state.items || {}).forEach(([id, it]) => {
+    const s = secs.find(x => x.id === it.section); if (!s || kindOf(s) !== "food" || modeOf(it, s) !== "food") return;
+    const t = foodTotals(it.pledges), first = it.text.split(/[(\/]/)[0].toLowerCase();
+    out.push({ name: it.text.split(/\s*\(/)[0].trim(), days: t.all ? FOOD_DAYS : Math.min(FOOD_DAYS, Math.floor(t.used / FOOD_PEOPLE)), keys: first.split(/[^a-z]+/).filter(w => w.length >= 4), order: it.order || 0 });
+  });
+  return out.sort((a, b) => a.order - b.order);
+}
+function mealWarnings(day, text, sup) {
+  const low = text.toLowerCase(), w = [];
+  sup.forEach(s => { if (s.days < day && s.keys.some(k => low.includes(k))) w.push(`${s.name} only lasts until day ${s.days || 0}`); });
+  return w;
+}
+function suggestMeals() {
+  const sup = supplyList(), has = (k, d) => sup.some(s => s.keys.includes(k) && s.days >= d);
+  const B = [["brown", "Tom brown porridge"], ["noodles", "Instant noodles & egg"]], LD = [["rice", "Rice & stew"], ["gari", "Gari & shito"], ["spaghetti", "Spaghetti & tomato sauce"], ["noodles", "Instant noodles & egg"]];
+  const meals = state.meals || {}, u = {}; let n = 0;
+  for (let d = 1; d <= FOOD_DAYS; d++) {
+    [["b", B, 0], ["l", LD, 1], ["d", LD, 3]].forEach(([slot, list, off]) => {
+      if (((meals["d" + d] || {})[slot] || "").trim()) return;
+      const av = list.filter(([k]) => has(k, d)); if (!av.length) return;
+      u[`meals/d${d}/${slot}`] = av[(d + off) % av.length][1]; n++;
+    });
+  }
+  if (!n) { alert("Nothing to suggest yet. Food needs to be pledged first, or every slot is already filled."); return; }
+  store.setMeals(u);
+}
+function renderMeals() {
+  const box = $("mealBox").querySelector(".inner"); if (!state.sections || busy(box)) return;
+  const sup = supplyList(), meals = state.meals || {}, edit = canPlan(), start = state.trip && state.trip.start;
+  let h = `<b>Food supply</b><div class="hint">How many of the ${FOOD_DAYS} days each staple lasts for ${FOOD_PEOPLE} people, from what has been pledged.</div><div class="sup">` +
+    sup.map(s => `<span>${esc(s.name)}</span><b style="color:${s.days >= FOOD_DAYS ? "var(--ok)" : s.days >= 7 ? "inherit" : "#b3261e"}">${s.days} of ${FOOD_DAYS} days</b><div class="cover"><i style="width:${100 * s.days / FOOD_DAYS}%"></i></div>`).join("") + `</div>`;
+  h += `<b>Meal plan</b>` + (edit ? `<div class="row2" style="margin:4px 0 6px"><button id="mlSuggest">✨ Suggest a plan from what is covered</button></div>` : `<div class="hint">The admin or the cook fills this in.</div>`);
+  for (let d = 1; d <= FOOD_DAYS; d++) {
+    const m = meals["d" + d] || {}, date = start ? (() => { const x = new Date(start + "T00:00"); x.setDate(x.getDate() + d - 1); return x.toLocaleDateString(undefined, { day: "numeric", month: "short" }); })() : "";
+    const warn = mealWarnings(d, [m.b, m.l, m.d].filter(Boolean).join(" "), sup);
+    h += `<div class="mealrow"><div><b>Day ${d}</b><div class="hint">${esc(date)}</div></div><div class="ms">` + [["b", "Breakfast"], ["l", "Lunch"], ["d", "Dinner"]].map(([k, lab]) => edit ? `<input type="text" data-day="${d}" data-slot="${k}" maxlength="80" placeholder="${lab}" value="${esc(m[k] || "")}">` : `<div><span class="hint">${lab}:</span> ${esc(m[k] || "—")}</div>`).join("") + (warn.length ? `<div class="warn">⚠ ${esc(warn.join("; "))}</div>` : "") + `</div></div>`;
+  }
+  box.innerHTML = h;
+  box.querySelectorAll("input[data-day]").forEach(i => i.onchange = () => store.setMeals({ [`meals/d${i.dataset.day}/${i.dataset.slot}`]: i.value.trim() || null }));
+  if ($("mlSuggest")) $("mlSuggest").onclick = suggestMeals;
+}
+
+/* ---- remind everyone (admin) ---- */
+function remindDialog() {
+  const r = readiness(), t = state.trip || {}, cd = tripCountdown(t);
+  const head = { ready: "We look ready to go ✅", almost: "Almost there 🟡", notyet: "Not ready yet 🔴" }[r.verdict];
+  const todo = [...r.blockers, ...r.tips].filter(x => !/Trip dates|expected people/.test(x)).slice(0, 8);
+  const L = ["🌴 Keta trip reminder", cd && `⏳ ${cd}`, t.start && `📅 ${fmtDate(t.start)}${t.end ? " to " + fmtDate(t.end) : ""}`, t.meet && `📍 Meet: ${t.meet}${t.meetTime ? " at " + t.meetTime : ""}`, "",
+    `Status: ${head} (${Math.round(r.overall * 100)}% ready)`, todo.length ? "Still needed:" : "", ...todo.map(x => "• " + x), "",
+    "Please tick your list, add what you're bringing and your travel plan:", shareUrl()].filter(x => x !== undefined && x !== false && x !== null);
+  $("rmText").value = L.join("\n").replace(/\n{3,}/g, "\n\n");
+  $("rmWa").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent($("rmText").value), "_blank");
+  $("rmCopy").onclick = async () => { try { await navigator.clipboard.writeText($("rmText").value); $("rmCopy").textContent = "Copied ✓"; } catch { $("rmText").select(); } setTimeout(() => $("rmCopy").textContent = "Copy message", 1500); };
+  $("rmClose").onclick = () => $("remindDlg").close();
+  $("remindDlg").showModal();
+}
+
+/* ---- backup and restore (admin) ---- */
+const BACKUP_KEYS = ["sections", "items", "members", "trip", "travel", "needs", "meals", "removed", "blocked"];
+$("bkSave").onclick = () => {
+  const o = { _type: "keta-backup", _v: 1, listId, savedAt: new Date().toISOString() };
+  BACKUP_KEYS.forEach(k => { if (state[k] !== undefined) o[k] = state[k]; });
+  download(`Keta_List_Backup_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(o, null, 2), "application/json");
+};
+$("bkLoad").onclick = () => $("bkFile").click();
+$("bkFile").onchange = async () => {
+  const f = $("bkFile").files[0]; $("bkFile").value = ""; if (!f) return;
+  let b; try { b = JSON.parse(await f.text()); } catch { alert("That file could not be read."); return; }
+  if (!b || b._type !== "keta-backup" || !b.sections || !b.items) { alert("That is not a Keta list backup."); return; }
+  const when = b.savedAt ? new Date(b.savedAt).toLocaleString() : "an unknown time";
+  if (!confirm(`Restore the backup saved ${when}?\n\nThis REPLACES everything on the list now (items, ticks, people, trip details, meal plan) with what is in the file.${b.listId && b.listId !== listId ? "\n\nNote: this backup came from a different list." : ""}`)) return;
+  const u = {}; BACKUP_KEYS.forEach(k => u[k] = b[k] === undefined ? null : b[k]);
+  u.members = { ...(b.members || {}) }; if (!u.members[uid]) u.members[uid] = { name: myName() || "Admin" };
+  try { await store.patch(u); alert("Restored."); } catch (e) { alert("Restore failed: " + (e && e.message ? e.message : e)); }
+};
+
+/* ================= location page: Journey Mode and Ministry Mode ================= */
+/* A web page can only read the phone's location while it is open on screen. It cannot keep going when the phone is locked
+   (iPhone) or the browser is put to sleep (Android). So this page shares while it is open, and says so plainly. */
+let gotLive = false, view = "list";
+const baseTitle = document.title;
+const SHARE = {
+  journey: { label: "Journey Mode", icon: "🚗", hours: 12, minMs: 15000, heartbeatMs: 60000, minDist: 30, high: true,
+    blurb: "For the trip to and from Keta.", cadence: "about every minute while you are moving, less when you are standing still." },
+  ministry: { label: "Ministry Mode", icon: "🙏", hours: 8, minMs: 60000, heartbeatMs: 300000, minDist: 60, high: false,
+    blurb: "For ministry outings. Check in or ask for help.", cadence: "every few minutes, using the phone's low-power location." },
+};
+const shareKey = "keta-share-" + listId + "-" + uid;
+const share = { mode: null, until: 0, startedAt: 0, watch: null, hi: null, lastSent: null, lastSentAt: 0, stillSince: 0, lowPower: false, wake: null, wakeWanted: false, batt: null, lastFix: null, timer: null, msg: "" };
+try { share.wakeWanted = localStorage.getItem("keta-wake") === "1"; } catch {}
+const isCoord = () => isAdmin() || !!meRec().coord;
+const coordList = () => members().filter(m => m.id === state.owner || ((state.members || {})[m.id] || {}).coord);
+const dist = (a, b) => { const R = 6371000, r = x => x * Math.PI / 180, dLa = r(b.lat - a.lat), dLo = r(b.lng - a.lng), h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+const ago = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); if (s < 60) return "just now"; const m = Math.round(s / 60); if (m < 60) return m + " min ago"; return Math.floor(m / 60) + " h " + (m % 60) + " min ago"; };
+const hhmm = t => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const geoMsg = e => e && e.code === 1 ? "Location is blocked for this site. Allow location in your browser or phone settings, then try again."
+  : e && e.code === 3 ? "Your phone took too long to find its location. Try again with Location turned on, ideally outdoors." : "Your phone couldn't find its location. Check that Location is turned on.";
+
+function showView(v) {
+  view = v; $("viewList").style.display = v === "list" ? "" : "none"; $("viewLoc").style.display = v === "loc" ? "" : "none";
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.view === v));
+  try { history.replaceState(null, "", location.pathname + location.search + (v === "loc" ? "#location" : "")); } catch {}
+  if (v === "loc") { renderLocation(); setTimeout(() => map && map.invalidateSize(), 60); }
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => showView(b.dataset.view));
+if (location.hash === "#location") showView("loc");
+
+/* ---- the red "you are sharing" bar (both pages) ---- */
+function updateBar() {
+  const b = $("shareBar");
+  if (!share.mode) { b.style.display = "none"; document.title = baseTitle; return; }
+  b.style.display = ""; document.title = "📍 " + baseTitle;
+  b.innerHTML = `<span class="dot"></span><span class="t"><b>Sharing your location</b> · ${esc(SHARE[share.mode].label)} · coordinators can see you</span><button id="sbStop">Stop</button>`;
+  $("sbStop").onclick = () => stopSharing("Sharing stopped.");
+}
+
+/* ---- consent ---- */
+function openConsent(mode) {
+  const c = SHARE[mode], cs = coordList().map(m => m.name);
+  $("csTitle").textContent = `${c.icon} Start ${c.label}?`; $("csAgree").checked = false; $("csStart").disabled = true; $("csErr").textContent = "";
+  $("csBody").innerHTML = `<ul class="cl">
+    <li><b>Who can see it:</b> only the coordinators (${esc(cs.join(", ") || "none chosen yet")}). Other members do not see your location in the app.</li>
+    <li><b>What is shared:</b> your position (the latest point only, no trail is saved), how accurate it is, your battery level and the time.</li>
+    <li><b>How often:</b> ${esc(c.cadence)}</li>
+    <li><b>Locked phone:</b> sharing pauses when your screen is off or you switch to another app. It continues only while this page stays open on screen.</li>
+    <li><b>It stops</b> when you press Stop, after ${c.hours} hours, or if your battery gets very low. Your last location is deleted when it stops.</li>
+    <li>A red bar shows at the top of the app the whole time you are sharing. You can stop at any time.</li>
+    <li>Please keep this list's link inside the group.</li></ul>`;
+  $("csAgree").onchange = () => $("csStart").disabled = !$("csAgree").checked || !cs.length;
+  $("csStart").onclick = async () => { $("csStart").disabled = true; const ok = await startSharing(mode); if (ok) $("consentDlg").close(); else $("csStart").disabled = !$("csAgree").checked; };
+  $("csCancel").onclick = () => $("consentDlg").close();
+  $("consentDlg").showModal();
+}
+
+/* ---- sharing engine (battery-friendly) ---- */
+async function startSharing(mode) {
+  if (!navigator.geolocation) { $("csErr").textContent = "This browser can't share location."; return false; }
+  const pos = await new Promise(res => navigator.geolocation.getCurrentPosition(res, e => res({ err: e }), { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }));
+  if (pos.err) { $("csErr").textContent = geoMsg(pos.err); return false; }
+  const now = Date.now();
+  share.mode = mode; share.startedAt = now; share.until = now + SHARE[mode].hours * 3600e3; share.lastSent = null; share.lastSentAt = 0; share.stillSince = now; share.msg = "";
+  try { localStorage.setItem(shareKey, JSON.stringify({ mode, until: share.until })); } catch {}
+  await store.patch({ [`sharing/${uid}`]: { mode, since: now, until: share.until, consentAt: now, v: 1 } });
+  publish(pos, true); beginWatch(); startTimers(); initBattery(); if (share.wakeWanted) setWake(true);
+  updateBar(); renderLocation(); return true;
+}
+function resumeSharing() {
+  let r = null; try { r = JSON.parse(localStorage.getItem(shareKey) || "null"); } catch {}
+  if (!r || !SHARE[r.mode]) return;
+  if (!(r.until > Date.now())) { try { localStorage.removeItem(shareKey); } catch {} store.patch({ [`locations/${uid}`]: null, [`sharing/${uid}`]: null }).catch(() => {}); return; }
+  share.mode = r.mode; share.until = r.until; share.startedAt = Date.now(); share.stillSince = Date.now();
+  beginWatch(); startTimers(); initBattery(); if (share.wakeWanted) setWake(true); updateBar(); renderLocation();
+}
+function endWatch() { if (share.watch !== null) { navigator.geolocation.clearWatch(share.watch); share.watch = null; } }
+function beginWatch() {
+  endWatch(); if (!navigator.geolocation) return;
+  const c = SHARE[share.mode], still = Date.now() - share.stillSince > 180000;
+  share.hi = c.high && !share.lowPower && !still; // precise GPS only while moving
+  share.watch = navigator.geolocation.watchPosition(onFix, onGeoErr, { enableHighAccuracy: share.hi, maximumAge: 5000, timeout: 30000 });
+}
+function onGeoErr(e) {
+  if (e && e.code === 1) stopSharing("Location was blocked, so sharing stopped. " + geoMsg(e));
+  else { share.err = geoMsg(e); renderLocation(); }
+}
+function onFix(pos) {
+  if (!share.mode) return; share.err = "";
+  publish(pos, false);
+  const c = SHARE[share.mode], wantHi = c.high && !share.lowPower && Date.now() - share.stillSince <= 180000;
+  if (wantHi !== share.hi) beginWatch();
+}
+function publish(pos, force) {
+  const c = SHARE[share.mode], now = Date.now();
+  const cur = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: Math.round(pos.coords.accuracy || 0) };
+  share.lastFix = { ...cur, t: now };
+  const moved = share.lastSent ? dist(share.lastSent, cur) : Infinity;
+  if (moved >= 20) share.stillSince = now;
+  const still = now - share.stillSince > 180000, hb = c.heartbeatMs * (share.lowPower ? 5 : still ? 2 : 1), since = now - share.lastSentAt;
+  const due = force || (since >= c.minMs && (moved >= c.minDist || since >= hb));
+  if (!due) return;
+  if (!force && cur.acc > 500 && since < hb * 2) return; // ignore very rough fixes
+  const u = { [`locations/${uid}/lat`]: +cur.lat.toFixed(5), [`locations/${uid}/lng`]: +cur.lng.toFixed(5), [`locations/${uid}/acc`]: cur.acc, [`locations/${uid}/t`]: now, [`locations/${uid}/mode`]: share.mode,
+    [`locations/${uid}/batt`]: share.batt ? Math.round(share.batt.level * 100) : null,
+    [`locations/${uid}/spd`]: pos.coords.speed != null && pos.coords.speed >= 0 ? Math.round(pos.coords.speed * 3.6) : null };
+  share.lastSent = cur; share.lastSentAt = now;
+  Promise.resolve(store.patch(u)).catch(() => {}); renderLocation();
+}
+function startTimers() { clearInterval(share.timer); share.timer = setInterval(tick, 30000); }
+function tick() {
+  if (!share.mode) return;
+  if (Date.now() > share.until) { stopSharing(`${SHARE[share.mode].label} ended after ${SHARE[share.mode].hours} hours. Start again if you are still travelling.`); return; }
+  const c = SHARE[share.mode], still = Date.now() - share.stillSince > 180000, hb = c.heartbeatMs * (share.lowPower ? 5 : still ? 2 : 1);
+  if (share.lastFix && Date.now() - share.lastSentAt >= hb) { share.lastSentAt = Date.now(); Promise.resolve(store.patch({ [`locations/${uid}/t`]: Date.now() })).catch(() => {}); } // "still here" heartbeat
+  if (share.hi && still) beginWatch();
+  renderLocation();
+}
+function initBattery() {
+  if (share.batt || !navigator.getBattery) return;
+  navigator.getBattery().then(b => {
+    share.batt = b;
+    const f = () => {
+      const low = b.level <= 0.15 && !b.charging;
+      if (low !== share.lowPower) { share.lowPower = low; if (share.mode) beginWatch(); }
+      if (b.level <= 0.05 && !b.charging && share.mode) stopSharing("Your battery is very low, so sharing was stopped to save your phone.");
+      renderLocation();
+    };
+    b.addEventListener("levelchange", f); b.addEventListener("chargingchange", f); f();
+  }).catch(() => {});
+}
+function stopSharing(why) {
+  if (!share.mode && share.watch === null) return;
+  endWatch(); clearInterval(share.timer); releaseWake();
+  share.mode = null; share.lastSent = null; share.lastFix = null; share.msg = why || "";
+  try { localStorage.removeItem(shareKey); } catch {}
+  Promise.resolve(store.patch({ [`locations/${uid}`]: null, [`sharing/${uid}`]: null })).catch(() => {});
+  updateBar(); renderLocation();
+}
+async function setWake(on) {
+  share.wakeWanted = on; try { localStorage.setItem("keta-wake", on ? "1" : "0"); } catch {}
+  if (on && share.mode && "wakeLock" in navigator && !share.wake) { try { share.wake = await navigator.wakeLock.request("screen"); share.wake.addEventListener("release", () => { share.wake = null; }); } catch {} }
+  else if (!on) releaseWake();
+  renderLocation();
+}
+function releaseWake() { if (share.wake) { try { share.wake.release(); } catch {} share.wake = null; } }
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible" || !share.mode) return;
+  if (Date.now() > share.until) { tick(); return; }
+  if (share.wakeWanted && !share.wake) setWake(true);
+  navigator.geolocation.getCurrentPosition(p => publish(p, true), () => {}, { maximumAge: 30000, timeout: 15000 }); // refresh straight away when you come back
+});
+const patchMine = o => { const u = {}; Object.entries(o).forEach(([k, v]) => u[`locations/${uid}/${k}`] = v); return Promise.resolve(store.patch(u)).catch(() => {}); };
+
+/* ---- my panel ---- */
+function renderMine() {
+  const box = $("locMe"), mine = ((state.locations || {})[uid]) || {}, wakeOk = "wakeLock" in navigator;
+  if (share.mode) {
+    const c = SHARE[share.mode], f = share.lastFix;
+    let h = `<div style="display:flex;gap:8px;align-items:center"><span class="dotl" style="background:#b3261e"></span><b>You are sharing · ${esc(c.icon + " " + c.label)}</b></div>
+      <p class="hint" style="margin:6px 0">Started ${hhmm(share.startedAt)} · stops automatically at ${hhmm(share.until)}.${f ? ` Last position sent ${ago(share.lastSentAt || f.t)} (accurate to about ${f.acc} m).` : " Finding your position…"}${share.batt ? ` Battery ${Math.round(share.batt.level * 100)}%.` : ""}</p>`;
+    if (share.lowPower) h += `<div class="note">Battery saver is on: your phone is being asked for its location less often.</div>`;
+    if (share.err) h += `<div class="note">${esc(share.err)}</div>`;
+    h += `<div class="row2"><button id="lmStop" class="danger">⏹ Stop sharing</button>`;
+    if (share.mode === "journey") h += `<button id="lmArrived">🏁 I've arrived</button>`;
+    else { h += `<button id="lmSafe" class="primary">✅ I'm safe</button>`; h += mine.alert ? `<button id="lmClear">I'm okay now</button>` : `<button id="lmHelp" class="danger">🆘 I need help</button>`; }
+    h += `</div>`;
+    if (mine.checkin) h += `<p class="hint" style="margin:8px 0 0">Last check-in: ${hhmm(mine.checkin)}</p>`;
+    if (mine.alert) h += `<div class="note" style="border-color:#b3261e">Your help alert is active. Coordinators can see it.</div>`;
+    if (wakeOk) h += `<label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:.88rem"><input type="checkbox" id="lmWake" ${share.wakeWanted ? "checked" : ""} style="margin-top:3px"> <span>Keep my screen on while sharing (recommended when the phone is on a charger or car mount). Uses more battery.</span></label>`;
+    box.innerHTML = h;
+    $("lmStop").onclick = () => stopSharing("Sharing stopped.");
+    if ($("lmArrived")) $("lmArrived").onclick = async () => { await patchMine({ arrived: Date.now() }); if (confirm("Glad you made it! Stop sharing your location now?")) stopSharing("Sharing stopped. Glad you arrived safely."); };
+    if ($("lmSafe")) $("lmSafe").onclick = () => patchMine({ checkin: Date.now() });
+    if ($("lmHelp")) $("lmHelp").onclick = () => { $("hpNote").value = ""; $("hpSend").onclick = () => { patchMine({ alert: { t: Date.now(), note: $("hpNote").value.trim() || null } }); $("helpDlg").close(); }; $("hpCancel").onclick = () => $("helpDlg").close(); $("helpDlg").showModal(); };
+    if ($("lmClear")) $("lmClear").onclick = () => patchMine({ alert: null });
+    if ($("lmWake")) $("lmWake").onchange = () => setWake($("lmWake").checked);
+  } else {
+    let h = `<b>📍 Share my location</b><p class="hint" style="margin:4px 0 0">Choose a mode. You will see exactly what is shared before anything starts.</p>`;
+    if (share.msg) h += `<div class="note">${esc(share.msg)}</div>`;
+    h += `<div class="tiles">${Object.entries(SHARE).map(([k, c]) => `<button class="tile" data-mode="${k}"><b>${c.icon} ${esc(c.label)}</b><small>${esc(c.blurb)}</small><small>Updates ${esc(c.cadence.split(",")[0])}.</small></button>`).join("")}</div>`;
+    box.innerHTML = h;
+    box.querySelectorAll(".tile").forEach(t => t.onclick = () => openConsent(t.dataset.mode));
+  }
+}
+
+/* ---- coordinators' live map ---- */
+var map = null, markers = {}, fitted = false, leafletP = null;
+function loadLeaflet() {
+  if (window.L) return Promise.resolve();
+  if (leafletP) return leafletP;
+  leafletP = new Promise((res, rej) => {
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "leaflet.css"; document.head.append(css);
+    const sc = document.createElement("script"); sc.src = "leaflet.js"; sc.onload = res; sc.onerror = () => { leafletP = null; rej(new Error("map files missing")); }; document.head.append(sc);
+  });
+  return leafletP;
+}
+function statusOf(loc) {
+  const c = SHARE[loc.mode] || SHARE.journey, age = Date.now() - (loc.t || 0);
+  return age <= 2.5 * c.heartbeatMs ? "live" : age <= 10 * c.heartbeatMs ? "slow" : "stale";
+}
+let mapFailed = false;
+function renderCoord() {
+  const box = $("coordBox"), ok = isCoord(); box.style.display = ok ? "" : "none";
+  const info = $("locInfo"), cs = coordList().map(m => m.name);
+  info.style.display = "";
+  if (!ok) { info.innerHTML = `<b>Who can see my location?</b><p class="hint" style="margin:4px 0 0">Only the coordinators: ${esc(cs.join(", ") || "none chosen yet")}. Nobody else sees it, and nothing is shared unless you press Start.</p>`; return; }
+  info.innerHTML = `<b>About this page</b><p class="hint" style="margin:4px 0 0">You are a coordinator. Members only appear here while they are sharing, and only their latest point is kept. Coordinators: ${esc(cs.join(", "))}.${isAdmin() ? " As admin you can choose coordinators: on the Packing list page, tap a person's name." : ""}</p>
+    <div class="note">A phone browser stops sending location when the phone is locked. A grey or yellow pin means “last seen”, not “missing”. Members should keep the page open, or share live location in WhatsApp or Google Maps as a backup.</div>`;
+  if (!box.querySelector("#map")) { // build the map frame once, so the map keeps its zoom while locations update
+    box.innerHTML = `<b>📡 Live map</b> <span class="hint" id="cdCount"></span><div id="map"></div><div class="row2"><button id="cdFit">Fit everyone</button>${isAdmin() ? '<button id="cdStopAll" class="danger">Stop everyone\'s sharing</button>' : ""}</div><div id="cdList"></div>`;
+    $("cdFit").onclick = () => fitAll(coordRows);
+    if ($("cdStopAll")) $("cdStopAll").onclick = () => { if (confirm("Stop location sharing for everyone? Everyone's shared locations are deleted and their sharing ends.")) store.patch({ locations: null, sharing: null }); };
+    map = null; markers = {}; fitted = false;
+  } else if (isAdmin() && !$("cdStopAll")) { const r = box.querySelector(".row2"), b = document.createElement("button"); b.id = "cdStopAll"; b.className = "danger"; b.textContent = "Stop everyone's sharing"; b.onclick = () => { if (confirm("Stop location sharing for everyone? Everyone's shared locations are deleted and their sharing ends.")) store.patch({ locations: null, sharing: null }); }; r.append(b); }
+  const locs = state.locations || {}, sh = state.sharing || {}, now = Date.now(), mem = members();
+  const rows = mem.filter(m => sh[m.id] && sh[m.id].until > now && locs[m.id] && locs[m.id].lat != null).map(m => ({ m, loc: locs[m.id], st: locs[m.id].alert ? "alert" : statusOf(locs[m.id]) }))
+    .sort((a, b) => (a.st === "alert" ? 0 : 1) - (b.st === "alert" ? 0 : 1) || a.m.name.localeCompare(b.m.name));
+  coordRows = rows;
+  const idle = mem.filter(m => !rows.some(r => r.m.id === m.id)).map(m => m.name);
+  const dots = { live: "🟢", slow: "🟡", stale: "⚪", alert: "🔴" }, words = { live: "live", slow: "slow (phone may be locked)", stale: "last seen", alert: "NEEDS HELP" };
+  $("cdCount").textContent = `${rows.length} sharing now`;
+  let h = rows.length ? rows.map(({ m, loc, st }) => {
+    const c = SHARE[loc.mode] || SHARE.journey, extra = [c.icon + " " + c.label, ago(loc.t), loc.batt != null ? `🔋${loc.batt}%` : "", loc.acc != null ? `±${loc.acc} m` : "", loc.spd ? `${loc.spd} km/h` : "", loc.arrived ? "arrived " + hhmm(loc.arrived) : "", loc.checkin ? "checked in " + hhmm(loc.checkin) : ""].filter(Boolean).join(" · ");
+    return `<div class="lrow${st === "alert" ? " al" : ""}"><span>${dots[st]}</span><span><b>${esc(m.name)}</b> · ${words[st]} · <a href="https://www.google.com/maps?q=${loc.lat},${loc.lng}" target="_blank" rel="noopener">Open in Maps</a></span><span class="sub2">${esc(extra)}${loc.alert && loc.alert.note ? " · “" + esc(loc.alert.note) + "”" : ""}</span></div>`;
+  }).join("") : '<p class="hint">Nobody is sharing right now.</p>';
+  if (idle.length) h += `<p class="hint" style="margin-top:8px">Not sharing: ${esc(idle.join(", "))}</p>`;
+  $("cdList").innerHTML = h;
+  const draw = () => {
+    if (!map) {
+      map = L.map("map").setView([5.92, 0.98], 7);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap contributors" }).addTo(map);
+    }
+    const keep = new Set(rows.map(r => r.m.id));
+    Object.keys(markers).forEach(id => { if (!keep.has(id)) { markers[id].remove(); delete markers[id]; } });
+    rows.forEach(({ m, loc, st }) => {
+      const ini = m.name.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+      const icon = L.divIcon({ className: "", html: `<div class="pin ${st === "live" ? "" : st}">${esc(ini)}</div>`, iconSize: [34, 34], iconAnchor: [17, 17] });
+      const pop = `<b>${esc(m.name)}</b><br>${esc(words[st])} · ${esc(ago(loc.t))}`;
+      if (markers[m.id]) { markers[m.id].setLatLng([loc.lat, loc.lng]).setIcon(icon).setPopupContent(pop); }
+      else markers[m.id] = L.marker([loc.lat, loc.lng], { icon, title: m.name }).addTo(map).bindPopup(pop);
+    });
+    if (rows.length && !fitted) { fitted = true; fitAll(rows); }
+    setTimeout(() => map && map.invalidateSize(), 60);
+  };
+  if (mapFailed) return;
+  loadLeaflet().then(draw).catch(() => { mapFailed = true; const el = $("map"); if (el) { el.style.cssText = "height:auto;padding:12px"; el.textContent = "The map could not load (check your connection). The list below still works."; } });
+}
+let coordRows = [];
+function fitAll(rows, quiet) { if (!map || !rows.length) return; const b = L.latLngBounds(rows.map(r => [r.loc.lat, r.loc.lng])); map.fitBounds(b, { padding: [40, 40], maxZoom: 16 }); }
+let coordSig = "";
+function renderLocation() {
+  updateBar();
+  if (!state.sections) return;
+  // the admin ended sharing for everyone, or I was removed from sharing
+  if (share.mode && gotLive && Date.now() - share.startedAt > 15000 && !(state.sharing || {})[uid]) { stopSharing("Sharing was ended by the admin."); return; }
+  if (view !== "loc") return;
+  renderMine();
+  const sig = JSON.stringify([state.locations, state.sharing, (state.members || {}), Math.floor(Date.now() / 30000)]) + isCoord();
+  if (sig !== coordSig) { coordSig = sig; renderCoord(); }
+}
+setInterval(() => { if (view === "loc" && document.visibilityState === "visible") { coordSig = ""; renderLocation(); } }, 30000);
+
+/* ---- install as an app, offline ---- */
+let installEvt = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("installBtn").style.display = ""; });
+$("installBtn").onclick = async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch {} installEvt = null; $("installBtn").style.display = "none"; };
+if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone) $("iosHint").style.display = "";
+function setManifest() { // launching the installed app opens this list as this person
+  try {
+    const base = location.origin + location.pathname.replace(/[^/]*$/, "");
+    const m = { name: "Keta Packing List", short_name: "Keta List", start_url: personalLink(), scope: base, display: "standalone", background_color: "#f7f5f0", theme_color: "#1f6f8b",
+      icons: [{ src: base + "icon-192.png", sizes: "192x192", type: "image/png" }, { src: base + "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }] };
+    const l = document.querySelector('link[rel="manifest"]'); if (l) l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: "application/manifest+json" }));
+  } catch {}
+}
+const setOffline = () => { $("offlineBar").style.display = navigator.onLine ? "none" : ""; };
+addEventListener("online", setOffline); addEventListener("offline", setOffline); setOffline();
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
+
 /* ================= start ================= */
 async function start() {
   let name = localStorage.getItem(nameKey);
@@ -920,25 +1592,34 @@ async function start() {
   }
   if (!localStorage.getItem(copiedKey)) localStorage.setItem(copiedKey, String(Date.now()));
   let migrating = false;
+  if (live) { // show the last saved copy straight away (also works offline)
+    try { const c = JSON.parse(localStorage.getItem("keta-cache-" + listId) || "null"); if (c && c.sections) { state = c; const k = localStorage.getItem(adminKey); adminOk = !!(k && c.adminHash && (await sha256(k)) === c.adminHash); render(); } } catch {}
+  }
+  let lastRest = "";
   store.sub(async s => {
-    state = s;
+    state = s; gotLive = true;
+    const { locations: _l, sharing: _sh, ...rest } = s, restJson = JSON.stringify(rest);
     const c = localStorage.getItem(adminKey);
     adminOk = !!(c && s.adminHash && (await sha256(c)) === s.adminHash);
-    render();
-    if (adminOk && !migrating && (!s.gearSeeded || !s.version)) { // bring an older list up to date (admin only)
+    if (restJson !== lastRest) { lastRest = restJson; render(); if (live) try { localStorage.setItem("keta-cache-" + listId, restJson); } catch {} }
+    else renderLocation();
+    if (adminOk && !migrating && (!s.gearSeeded || !s.version || !s.waterSeeded)) { // bring an older list up to date (admin only)
       migrating = true;
-      const g = gearSeed(), u = { version: 2, gearSeeded: true };
-      if (!s.gearSeeded) { Object.entries(g.sections).forEach(([k, v]) => u[`sections/${k}`] = v); Object.entries(g.items).forEach(([k, v]) => u[`items/${k}`] = v); }
+      const g = gearSeed(s.gearSeeded ? WATER_FROM : 0), u = { version: 3, gearSeeded: true, waterSeeded: true };
+      Object.entries(g.sections).forEach(([k, v]) => u[`sections/${k}`] = v); Object.entries(g.items).forEach(([k, v]) => u[`items/${k}`] = v);
       await store.patch(u);
     }
   });
-  const r = await store.init(uid, name, linkAccess);
+  let r;
+  try { r = await store.init(uid, name, linkAccess); }
+  catch (e) { console.warn("Could not reach the server yet", e); $("offlineBar").style.display = ""; return; }
   if (r.removed) { r.blocked ? showBlocked() : showRemoved(); return; }
   if (r.admin) {
     localStorage.setItem(adminKey, r.admin.code);
     localStorage.setItem(adminAtKey, String(Date.now() + 5));
     adminOk = true; render();
   }
+  setManifest(); resumeSharing();
 }
 start();
 </script>
