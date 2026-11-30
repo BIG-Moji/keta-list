@@ -92,6 +92,7 @@ dialog form{display:flex;flex-direction:column;gap:10px}
     <p class="hint" style="margin:8px 0 0">Send this link to your friend. Anyone with it can edit the list.</p>
     <p class="hint" style="margin:10px 0 0"><button id="mine">Copy my personal link</button> Open it on your other devices to stay the same person. Keep it private: whoever opens it becomes you.</p>
   </div>
+  <div class="card"><button id="readyBtn" class="primary" style="width:100%">🧭 Are we ready for the trip?</button><p class="hint" style="margin:6px 0 0">See how the food, kitchen items and packing are coming along for everyone.</p></div>
   <div class="card" id="adminTools" style="display:none">
     <b>Admin tools</b>
     <p class="hint" style="margin:4px 0 8px">Download everything people say they will bring: by person and by list.</p>
@@ -100,7 +101,7 @@ dialog form{display:flex;flex-direction:column;gap:10px}
       <button id="dlCsv">Download spreadsheet (CSV)</button>
       <button id="dlPrint">Print / save as PDF</button>
     </div>
-    <div style="margin-top:10px"><button id="readyBtn" class="primary" style="width:100%">🧭 Are we ready for the trip?</button></div>
+
   </div>
   <div id="sections"></div>
   <div class="card newsec">
@@ -527,11 +528,11 @@ function readyDialog() {
   const bar = (v, c) => `<div style="height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin:3px 0 8px"><div style="width:${Math.round(v * 100)}%;height:100%;background:${c}"></div></div>`;
   let h = `<div style="padding:10px;border-radius:10px;border:2px solid ${V[2]};margin-bottom:10px"><div style="font-size:1.15rem;font-weight:700;color:${V[2]}">${V[0]}</div><div class="hint" style="margin-top:4px">${V[1]}</div><div style="margin-top:6px"><b>Overall readiness: ${pc(r.overall)}</b></div>${bar(r.overall, V[2])}</div>`;
   const part = (t, v) => `<div><b>${t}: ${pc(v)}</b>${bar(v, "var(--ok)")}</div>`;
-  h += part("Food (staples and grains)", r.foodScore) + part("Kitchen and household gear", r.gearScore) + part("Personal packing (average)", r.peopleScore);
+  h += part("Food (staples and grains)", r.foodScore) + part("Kitchen and household gear", r.gearScore) + part(isAdmin() ? "Personal packing (average)" : "Personal packing (group average)", r.peopleScore);
   const list = (title, arr, color) => arr.length ? `<b style="color:${color}">${title}</b><ul class="pl">${arr.map(x => `<li><span>${x[0]}</span><span>${esc(x[1])}</span></li>`).join("")}</ul>` : "";
   h += list("Must fix", r.blockers.map(b => ["⛔", b]), "#b3261e");
   h += list("Still to fill", r.tips.map(b => ["•", b]), "#a66a00");
-  const behind = r.people.filter(p => p.total && p.pct < 0.5).sort((a, b) => a.pct - b.pct);
+  const behind = !isAdmin() ? [] : r.people.filter(p => p.total && p.pct < 0.5).sort((a, b) => a.pct - b.pct);
   h += list("People who have packed less than half", behind.map(p => ["•", `${p.name}: ${p.done} of ${p.total} (${pc(p.pct)})`]), "#a66a00");
   const cans = r.food.filter(f => f.opt && f.cans !== undefined).reduce((a, f) => a + f.cans, 0);
   h += `<p class="hint">Extra protein: ${cans} cans/tins promised so far. Food counts person-days out of ${FOOD_CAP} (${FOOD_PEOPLE} people × ${FOOD_DAYS} days) for each staple.</p>`;
