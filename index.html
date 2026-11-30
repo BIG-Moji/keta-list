@@ -100,6 +100,7 @@ dialog form{display:flex;flex-direction:column;gap:10px}
       <button id="dlCsv">Download spreadsheet (CSV)</button>
       <button id="dlPrint">Print / save as PDF</button>
     </div>
+    <div style="margin-top:10px"><button id="readyBtn" class="primary" style="width:100%">🧭 Are we ready for the trip?</button></div>
   </div>
   <div id="sections"></div>
   <div class="card newsec">
@@ -131,6 +132,14 @@ dialog form{display:flex;flex-direction:column;gap:10px}
     <input type="text" id="pdNote" maxlength="40" placeholder="Optional: how much? e.g. 3 kg, 2 crates" style="width:100%">
     <div class="err" id="pdErr"></div>
     <div class="row"><button type="button" class="primary" id="pdSave">Save</button><button type="button" id="pdRemove">Remove my pledge</button><button type="button" id="pdCancel">Cancel</button></div>
+  </div>
+</dialog>
+
+<dialog id="readyDlg" style="max-width:480px;width:94vw">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <b>Are we ready for the trip?</b>
+    <div id="rdBody" style="max-height:68vh;overflow:auto"></div>
+    <div class="row"><button type="button" class="primary" id="rdClose">Close</button></div>
   </div>
 </dialog>
 
@@ -469,6 +478,68 @@ function personDialog(p) {
   $("ppClose").onclick = () => $("personDlg").close();
   $("personDlg").showModal();
 }
+
+/* ---- readiness check (admin) ---- */
+const CRITICAL_GEAR = /gas|sauce ?pan|frying|plate|knive|bucket|washing|spoon|chopping|ladle/i;
+function readiness() {
+  const secs = Object.entries(state.sections || {}).map(([id, v]) => ({ id, ...v })).sort((a, b) => a.order - b.order);
+  const items = Object.entries(state.items || {}).map(([id, v]) => ({ id, ...v }));
+  const mem = members(), food = [], gear = [], people = [];
+  secs.forEach(sec => {
+    const k = kindOf(sec), its = items.filter(it => it.section === sec.id).sort((a, b) => a.order - b.order);
+    if (k === "food") its.forEach(it => {
+      const m = modeOf(it, sec);
+      if (m === "count") { const n = Object.values(it.pledges || {}).reduce((a, v) => a + (v.n || 0), 0); food.push({ text: it.text, opt: true, cans: n }); return; }
+      const t = foodTotals(it.pledges);
+      food.push({ text: it.text, opt: /optional/i.test(sec.name), cover: t.all ? 1 : Math.min(1, t.used / FOOD_CAP), left: t.left });
+    });
+    else if (k === "gear") its.forEach(it => { const need = it.slots || 1, claimed = Object.keys(it.checks || {}).length; gear.push({ text: it.text, need, claimed, crit: CRITICAL_GEAR.test(it.text) }); });
+  });
+  mem.forEach(m => {
+    let done = 0, total = 0;
+    secs.forEach(sec => {
+      if (kindOf(sec) !== "personal" || !canSee(m.id, sec)) return;
+      items.filter(it => it.section === sec.id && seers(it, sec, mem).some(x => x.id === m.id)).forEach(it => { if (!applicable(it, sec, m.id, "tick")) return; total++; if (isDone(it, m.id, "tick")) done++; });
+    });
+    people.push({ name: m.name, done, total, pct: total ? done / total : 0 });
+  });
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 1;
+  const mainFood = food.filter(f => !f.opt);
+  const foodScore = avg(mainFood.map(f => f.cover));
+  const gearScore = (() => { const w = gear.map(g => ({ v: Math.min(1, g.claimed / g.need), w: g.crit ? 2 : 1 })); const tw = w.reduce((a, x) => a + x.w, 0); return tw ? w.reduce((a, x) => a + x.v * x.w, 0) / tw : 1; })();
+  const peopleScore = avg(people.filter(p => p.total).map(p => p.pct));
+  const overall = mem.length ? 0.4 * foodScore + 0.35 * gearScore + 0.25 * peopleScore : 0;
+  const blockers = [], tips = [];
+  mainFood.filter(f => f.cover < 0.25).forEach(f => blockers.push(`Almost no one has covered ${f.text} (${f.left} person-days still needed)`));
+  gear.filter(g => g.crit && g.claimed === 0).forEach(g => blockers.push(`Nobody has taken ${g.text} yet`));
+  mainFood.filter(f => f.cover >= 0.25 && f.cover < 0.9).forEach(f => tips.push(`${f.text}: ${Math.round(f.cover * 100)}% covered, ${f.left} person-days to go`));
+  gear.filter(g => !g.crit && g.claimed < g.need).forEach(g => tips.push(`${g.text}: ${g.claimed}/${g.need} taken`));
+  gear.filter(g => g.crit && g.claimed > 0 && g.claimed < g.need).forEach(g => tips.push(`${g.text}: ${g.claimed}/${g.need} taken`));
+  if (mem.length < FOOD_PEOPLE) tips.push(`${mem.length} of ${FOOD_PEOPLE} expected people have joined the list`);
+  const verdict = !mem.length ? "notyet" : (overall >= 0.85 && !blockers.length) ? "ready" : (overall < 0.55 || blockers.length >= 4) ? "notyet" : "almost";
+  return { food, gear, people, foodScore, gearScore, peopleScore, overall, blockers, tips, verdict };
+}
+function readyDialog() {
+  const r = readiness(), pc = x => Math.round(x * 100) + "%";
+  const V = { ready: ["✅ Yes, we're ready to go!", "Food, kitchen gear and personal packing are in good shape for the two weeks.", "#1b7a43"],
+    almost: ["🟡 Almost there", "We could manage now, but the gaps below should be filled so nobody goes hungry or short of kit.", "#a66a00"],
+    notyet: ["🔴 Not yet", "Some essentials are missing. Fill the red items below first, then check again.", "#b3261e"] }[r.verdict];
+  const bar = (v, c) => `<div style="height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin:3px 0 8px"><div style="width:${Math.round(v * 100)}%;height:100%;background:${c}"></div></div>`;
+  let h = `<div style="padding:10px;border-radius:10px;border:2px solid ${V[2]};margin-bottom:10px"><div style="font-size:1.15rem;font-weight:700;color:${V[2]}">${V[0]}</div><div class="hint" style="margin-top:4px">${V[1]}</div><div style="margin-top:6px"><b>Overall readiness: ${pc(r.overall)}</b></div>${bar(r.overall, V[2])}</div>`;
+  const part = (t, v) => `<div><b>${t}: ${pc(v)}</b>${bar(v, "var(--ok)")}</div>`;
+  h += part("Food (staples and grains)", r.foodScore) + part("Kitchen and household gear", r.gearScore) + part("Personal packing (average)", r.peopleScore);
+  const list = (title, arr, color) => arr.length ? `<b style="color:${color}">${title}</b><ul class="pl">${arr.map(x => `<li><span>${x[0]}</span><span>${esc(x[1])}</span></li>`).join("")}</ul>` : "";
+  h += list("Must fix", r.blockers.map(b => ["⛔", b]), "#b3261e");
+  h += list("Still to fill", r.tips.map(b => ["•", b]), "#a66a00");
+  const behind = r.people.filter(p => p.total && p.pct < 0.5).sort((a, b) => a.pct - b.pct);
+  h += list("People who have packed less than half", behind.map(p => ["•", `${p.name}: ${p.done} of ${p.total} (${pc(p.pct)})`]), "#a66a00");
+  const cans = r.food.filter(f => f.opt && f.cans !== undefined).reduce((a, f) => a + f.cans, 0);
+  h += `<p class="hint">Extra protein: ${cans} cans/tins promised so far. Food counts person-days out of ${FOOD_CAP} (${FOOD_PEOPLE} people × ${FOOD_DAYS} days) for each staple.</p>`;
+  $("rdBody").innerHTML = h;
+  $("rdClose").onclick = () => $("readyDlg").close();
+  $("readyDlg").showModal();
+}
+$("readyBtn").onclick = readyDialog;
 
 /* ---- access dialog (admin) ---- */
 function accessDialog(member) {
