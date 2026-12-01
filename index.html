@@ -273,6 +273,7 @@ button.danger{background:#b3261e;border-color:#b3261e;color:#fff}
     <b>My food needs</b>
     <div class="hint">Only the admin and the cook can see this, so meals can be planned safely for everyone.</div>
     <label class="f">Allergies or foods I can't eat<input type="text" id="ndAllergy" maxlength="120" placeholder="e.g. peanuts, shellfish"></label>
+    <label style="display:flex;gap:8px;align-items:center;font-size:.9rem"><input type="checkbox" id="ndNone"> I'm not allergic to anything, and I can eat everything</label>
     <label class="f">Diet<input type="text" id="ndDiet" maxlength="80" placeholder="e.g. vegetarian, no pork"></label>
     <label class="f">Anything else for the cook<input type="text" id="ndNotes" maxlength="120" placeholder="e.g. not too spicy"></label>
     <div class="row"><button type="button" class="primary" id="ndSave">Save</button><button type="button" id="ndClear">Clear mine</button><button type="button" id="ndCancel">Cancel</button></div>
@@ -1238,8 +1239,14 @@ function renderRequests() {
 /* ---- food needs (admin and cook only) ---- */
 function needsDialog() {
   const c = (state.needs || {})[uid] || {};
-  $("ndAllergy").value = c.allergy || ""; $("ndDiet").value = c.diet || ""; $("ndNotes").value = c.notes || "";
-  $("ndSave").onclick = () => { const o = {}; [["ndAllergy", "allergy"], ["ndDiet", "diet"], ["ndNotes", "notes"]].forEach(([id, k]) => { const v = $(id).value.trim(); if (v) o[k] = v; }); store.setNeeds(uid, Object.keys(o).length ? o : null); $("needsDlg").close(); };
+  $("ndAllergy").value = c.allergy || ""; $("ndDiet").value = c.diet || ""; $("ndNotes").value = c.notes || ""; $("ndNone").checked = !!c.none && !c.allergy;
+  const sync = () => { $("ndAllergy").disabled = $("ndNone").checked; if ($("ndNone").checked) $("ndAllergy").value = ""; };
+  $("ndNone").onchange = sync; sync();
+  $("ndSave").onclick = () => {
+    const o = {}; [["ndAllergy", "allergy"], ["ndDiet", "diet"], ["ndNotes", "notes"]].forEach(([id, k]) => { const v = $(id).value.trim(); if (v) o[k] = v; });
+    if ($("ndNone").checked) o.none = true;
+    store.setNeeds(uid, Object.keys(o).length ? o : null); $("needsDlg").close();
+  };
   $("ndClear").onclick = () => { store.setNeeds(uid, null); $("needsDlg").close(); };
   $("ndCancel").onclick = () => $("needsDlg").close();
   $("needsDlg").showModal();
@@ -1248,9 +1255,9 @@ function renderNeeds() {
   const wrap = $("needsBox"), ok = isAdmin() || !!meRec().cook; wrap.style.display = ok && state.sections ? "" : "none";
   const box = wrap.querySelector(".inner"); if (!ok || busy(box)) return;
   const nd = state.needs || {}, mem = members(), have = mem.filter(m => nd[m.id]);
-  let h = have.length ? `<ul class="pl need">${have.map(m => { const n = nd[m.id]; return `<li><span>•</span><span><b>${esc(m.name)}</b>${n.allergy ? ` · <b class="al">Cannot eat: ${esc(n.allergy)}</b>` : ""}${n.diet ? ` · ${esc(n.diet)}` : ""}${n.notes ? ` · ${esc(n.notes)}` : ""}</span></li>`; }).join("")}</ul>` : '<p class="hint">Nobody has added any food needs yet.</p>';
+  let h = have.length ? `<ul class="pl need">${have.map(m => { const n = nd[m.id]; return `<li><span>•</span><span><b>${esc(m.name)}</b>${n.allergy ? ` · <b class="al">Cannot eat: ${esc(n.allergy)}</b>` : n.none ? " · No allergies ✓" : ""}${n.diet ? ` · ${esc(n.diet)}` : ""}${n.notes ? ` · ${esc(n.notes)}` : ""}</span></li>`; }).join("")}</ul>` : '<p class="hint">Nobody has added any food needs yet.</p>';
   const miss = mem.filter(m => !nd[m.id]).map(m => m.name);
-  if (miss.length && have.length) h += `<p class="hint">Not added (or none): ${esc(miss.join(", "))}</p>`;
+  if (miss.length && have.length) h += `<p class="hint">Haven't answered yet: ${esc(miss.join(", "))}</p>`;
   box.innerHTML = h;
 }
 
