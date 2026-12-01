@@ -125,6 +125,9 @@ button.danger{background:#b3261e;border-color:#b3261e;color:#fff}
 .lrow{display:grid;grid-template-columns:18px 1fr;gap:2px 8px;padding:7px 0;border-top:1px solid var(--line);font-size:.9rem}
 .lrow .sub2{grid-column:2;color:var(--mute);font-size:.8rem}
 .lrow.al{background:rgba(179,38,30,.08);border-radius:8px;padding:7px 6px}
+.alertbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#b3261e;color:#fff;border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:.92rem;animation:pulse2 1.2s infinite}
+.alertbar span{flex:1;min-width:180px}.alertbar a{color:#fff;text-decoration:underline}.alertbar button{background:#fff;color:#b3261e;border-color:#fff;font-weight:700}
+.lrow.late{background:rgba(201,162,39,.14);border-radius:8px;padding:7px 6px}
 .note{border-left:4px solid #c9a227;background:rgba(201,162,39,.12);border-radius:8px;padding:8px 10px;font-size:.85rem;margin:8px 0}
 </style>
 </head>
@@ -132,6 +135,7 @@ button.danger{background:#b3261e;border-color:#b3261e;color:#fff}
 <div class="wrap">
   <h1>🌴 Keta Packing List</h1>
   <p class="sub">Tick your own box. Everyone else's ticks show up live beside it.</p>
+  <div id="alertBar"></div>
   <div id="reqBox"></div>
   <div class="sharebar" id="shareBar" style="display:none"></div>
   <div class="tabs"><button data-view="list" class="on">📋 Packing list</button><button data-view="loc">📍 Location</button></div>
@@ -228,7 +232,11 @@ button.danger{background:#b3261e;border-color:#b3261e;color:#fff}
     <b>🆘 Ask the coordinators for help</b>
     <div class="hint">They will see a red alert with your location. Add a short note if you can.</div>
     <input type="text" id="hpNote" maxlength="100" placeholder="e.g. Car broke down, near the junction" style="width:100%">
-    <div class="row"><button type="button" class="danger" id="hpSend">Send alert</button><button type="button" id="hpCancel">Cancel</button></div>
+    <div class="row" id="hpRow"><button type="button" class="danger" id="hpSend">Send alert</button><button type="button" id="hpCancel">Cancel</button></div>
+    <div id="hpAfter" style="display:none">
+      <div class="note" style="border-color:#1b7a43">Alert sent to the coordinators in the app. If their phones are locked they may not hear it, so also tell them on WhatsApp.</div>
+      <div class="row" style="margin-top:8px"><button type="button" class="primary" id="hpWa">Also send on WhatsApp</button><button type="button" id="hpDone">Done</button></div>
+    </div>
   </div>
 </dialog>
 
@@ -1502,7 +1510,17 @@ function renderMine() {
     $("lmStop").onclick = () => stopSharing("Sharing stopped.");
     if ($("lmArrived")) $("lmArrived").onclick = async () => { await patchMine({ arrived: Date.now() }); if (confirm("Glad you made it! Stop sharing your location now?")) stopSharing("Sharing stopped. Glad you arrived safely."); };
     if ($("lmSafe")) $("lmSafe").onclick = () => patchMine({ checkin: Date.now() });
-    if ($("lmHelp")) $("lmHelp").onclick = () => { $("hpNote").value = ""; $("hpSend").onclick = () => { patchMine({ alert: { t: Date.now(), note: $("hpNote").value.trim() || null } }); $("helpDlg").close(); }; $("hpCancel").onclick = () => $("helpDlg").close(); $("helpDlg").showModal(); };
+    if ($("lmHelp")) $("lmHelp").onclick = () => {
+      $("hpNote").value = ""; $("hpRow").style.display = ""; $("hpAfter").style.display = "none";
+      $("hpSend").onclick = () => {
+        const note = $("hpNote").value.trim(), f = share.lastFix;
+        patchMine({ alert: { t: Date.now(), note: note || null } });
+        $("hpRow").style.display = "none"; $("hpAfter").style.display = "";
+        $("hpWa").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(`🆘 ${myName()} needs help${note ? ": " + note : ""}${f ? "\nLocation: https://www.google.com/maps?q=" + f.lat.toFixed(5) + "," + f.lng.toFixed(5) : ""}`), "_blank");
+        $("hpDone").onclick = () => $("helpDlg").close();
+      };
+      $("hpCancel").onclick = () => $("helpDlg").close(); $("helpDlg").showModal();
+    };
     if ($("lmClear")) $("lmClear").onclick = () => patchMine({ alert: null });
     if ($("lmWake")) $("lmWake").onchange = () => setWake($("lmWake").checked);
   } else {
@@ -1529,6 +1547,50 @@ function statusOf(loc) {
   const c = SHARE[loc.mode] || SHARE.journey, age = Date.now() - (loc.t || 0);
   return age <= 2.5 * c.heartbeatMs ? "live" : age <= 10 * c.heartbeatMs ? "slow" : "stale";
 }
+/* ---- help alerts for coordinators: banner, beep, vibration ---- */
+const LATE_MIN = 30;
+let soundOn = true; try { soundOn = localStorage.getItem("keta-sound") !== "0"; } catch {}
+const keyArr = k => { try { return new Set(JSON.parse(localStorage.getItem(k) || "[]")); } catch { return new Set(); } };
+const alertSeen = keyArr("keta-alseen-" + listId), alertAcked = keyArr("keta-alack-" + listId);
+const saveSet = (k, set) => { try { localStorage.setItem(k, JSON.stringify([...set].slice(-60))); } catch {} };
+let actx = null, alarm = { timer: null, since: 0 };
+function unlockAudio() { try { const fresh = !actx; actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); if (fresh && alarm.timer) beep(); } catch {} }
+["pointerdown", "keydown"].forEach(ev => addEventListener(ev, unlockAudio, { passive: true })); // phones only allow sound after a tap
+function beep(test) {
+  if (actx) { const t = actx.currentTime; [0, 0.3, 0.6].forEach(o => { const os = actx.createOscillator(), g = actx.createGain(); os.type = "square"; os.frequency.value = 880;
+    g.gain.setValueAtTime(0.0001, t + o); g.gain.exponentialRampToValueAtTime(0.4, t + o + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + o + 0.24); os.connect(g); g.connect(actx.destination); os.start(t + o); os.stop(t + o + 0.26); }); }
+  try { if (navigator.vibrate) navigator.vibrate([300, 120, 300, 120, 300]); } catch {}
+}
+function startAlarm() { if (alarm.timer || !soundOn) return; alarm.since = Date.now(); beep(); alarm.timer = setInterval(() => { if (!soundOn || Date.now() - alarm.since > 120000) { stopAlarm(); return; } beep(); }, 4000); }
+function stopAlarm() { clearInterval(alarm.timer); alarm.timer = null; try { navigator.vibrate && navigator.vibrate(0); } catch {} }
+async function notifyHelp(name, loc, key) {
+  try {
+    if (!("Notification" in window) || Notification.permission !== "granted" || document.visibilityState === "visible") return;
+    const title = `🆘 ${name} needs help`, opts = { body: (loc.alert && loc.alert.note) || "Open the app to see where they are.", tag: key, requireInteraction: true, vibrate: [300, 120, 300] };
+    const reg = navigator.serviceWorker && (await navigator.serviceWorker.getRegistration());
+    if (reg) await reg.showNotification(title, opts); else new Notification(title, opts);
+  } catch {}
+}
+function checkAlerts() {
+  const locs = state.locations || {}, sh = state.sharing || {}, mem = state.members || {}, now = Date.now();
+  const active = Object.keys(locs).filter(id => id !== uid && mem[id] && locs[id].alert && sh[id] && sh[id].until > now);
+  active.forEach(id => { const k = id + ":" + locs[id].alert.t; if (!alertSeen.has(k)) { alertSeen.add(k); saveSet("keta-alseen-" + listId, alertSeen); notifyHelp(mem[id].name, locs[id], k); } });
+  const pend = active.filter(id => !alertAcked.has(id + ":" + locs[id].alert.t));
+  const bar = $("alertBar"), sig = JSON.stringify(pend.map(id => id + ":" + locs[id].alert.t));
+  if (bar.dataset.sig !== sig) {
+    bar.dataset.sig = sig; bar.textContent = "";
+    pend.forEach(id => {
+      const l = locs[id], k = id + ":" + l.alert.t, d = document.createElement("div"); d.className = "alertbar";
+      const sp = document.createElement("span"); sp.innerHTML = `🆘 <b>${esc(mem[id].name)}</b> needs help${l.alert.note ? ": “" + esc(l.alert.note) + "”" : ""} · sent ${hhmm(l.alert.t)}`;
+      const a = document.createElement("a"); a.href = `https://www.google.com/maps?q=${l.lat},${l.lng}`; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Open in Maps";
+      const b = document.createElement("button"); b.textContent = "Got it"; b.onclick = () => { alertAcked.add(k); saveSet("keta-alack-" + listId, alertAcked); checkAlerts(); };
+      d.append(sp, a, b); bar.append(d);
+    });
+    if (pend.length) startAlarm();
+  }
+  if (!pend.length) stopAlarm();
+}
+
 let mapFailed = false;
 function renderCoord() {
   const box = $("coordBox"), ok = isCoord(); box.style.display = ok ? "" : "none";
@@ -1538,8 +1600,11 @@ function renderCoord() {
   info.innerHTML = `<b>About this page</b><p class="hint" style="margin:4px 0 0">You are a coordinator. Members only appear here while they are sharing, and only their latest point is kept. Coordinators: ${esc(cs.join(", "))}.${isAdmin() ? " As admin you can choose coordinators: on the Packing list page, tap a person's name." : ""}</p>
     <div class="note">A phone browser stops sending location when the phone is locked. A grey or yellow pin means “last seen”, not “missing”. Members should keep the page open, or share live location in WhatsApp or Google Maps as a backup.</div>`;
   if (!box.querySelector("#map")) { // build the map frame once, so the map keeps its zoom while locations update
-    box.innerHTML = `<b>📡 Live map</b> <span class="hint" id="cdCount"></span><div id="map"></div><div class="row2"><button id="cdFit">Fit everyone</button>${isAdmin() ? '<button id="cdStopAll" class="danger">Stop everyone\'s sharing</button>' : ""}</div><div id="cdList"></div>`;
+    box.innerHTML = `<b>📡 Live map</b> <span class="hint" id="cdCount"></span><div id="map"></div><label style="display:flex;gap:8px;align-items:center;margin:6px 0;font-size:.88rem"><input type="checkbox" id="cdSound"> 🔔 Beep and vibrate when someone asks for help</label><div class="row2" style="margin-bottom:6px"><button id="cdTest">Test sound</button><button id="cdNotif" style="display:none">Allow notifications</button></div><div class="row2"><button id="cdFit">Fit everyone</button>${isAdmin() ? '<button id="cdStopAll" class="danger">Stop everyone\'s sharing</button>' : ""}</div><div id="cdList"></div>`;
     $("cdFit").onclick = () => fitAll(coordRows);
+    $("cdSound").checked = soundOn; $("cdSound").onchange = () => { soundOn = $("cdSound").checked; try { localStorage.setItem("keta-sound", soundOn ? "1" : "0"); } catch {} unlockAudio(); if (!soundOn) stopAlarm(); };
+    $("cdTest").onclick = () => { unlockAudio(); beep(true); };
+    if ("Notification" in window && Notification.permission === "default") { $("cdNotif").style.display = ""; $("cdNotif").onclick = async () => { try { await Notification.requestPermission(); } catch {} $("cdNotif").style.display = "none"; }; }
     if ($("cdStopAll")) $("cdStopAll").onclick = () => { if (confirm("Stop location sharing for everyone? Everyone's shared locations are deleted and their sharing ends.")) store.patch({ locations: null, sharing: null }); };
     map = null; markers = {}; fitted = false;
   } else if (isAdmin() && !$("cdStopAll")) { const r = box.querySelector(".row2"), b = document.createElement("button"); b.id = "cdStopAll"; b.className = "danger"; b.textContent = "Stop everyone's sharing"; b.onclick = () => { if (confirm("Stop location sharing for everyone? Everyone's shared locations are deleted and their sharing ends.")) store.patch({ locations: null, sharing: null }); }; r.append(b); }
@@ -1549,10 +1614,12 @@ function renderCoord() {
   coordRows = rows;
   const idle = mem.filter(m => !rows.some(r => r.m.id === m.id)).map(m => m.name);
   const dots = { live: "🟢", slow: "🟡", stale: "⚪", alert: "🔴" }, words = { live: "live", slow: "slow (phone may be locked)", stale: "last seen", alert: "NEEDS HELP" };
-  $("cdCount").textContent = `${rows.length} sharing now`;
+  const lateN = rows.filter(r => r.st !== "alert" && Date.now() - r.loc.t >= LATE_MIN * 60000).length;
+  $("cdCount").textContent = `${rows.length} sharing now` + (lateN ? ` · ${lateN} not seen for ${LATE_MIN}+ min` : "");
   let h = rows.length ? rows.map(({ m, loc, st }) => {
-    const c = SHARE[loc.mode] || SHARE.journey, extra = [c.icon + " " + c.label, ago(loc.t), loc.batt != null ? `🔋${loc.batt}%` : "", loc.acc != null ? `±${loc.acc} m` : "", loc.spd ? `${loc.spd} km/h` : "", loc.arrived ? "arrived " + hhmm(loc.arrived) : "", loc.checkin ? "checked in " + hhmm(loc.checkin) : ""].filter(Boolean).join(" · ");
-    return `<div class="lrow${st === "alert" ? " al" : ""}"><span>${dots[st]}</span><span><b>${esc(m.name)}</b> · ${words[st]} · <a href="https://www.google.com/maps?q=${loc.lat},${loc.lng}" target="_blank" rel="noopener">Open in Maps</a></span><span class="sub2">${esc(extra)}${loc.alert && loc.alert.note ? " · “" + esc(loc.alert.note) + "”" : ""}</span></div>`;
+    const c = SHARE[loc.mode] || SHARE.journey, lateMin = Math.round((Date.now() - loc.t) / 60000), late = st !== "alert" && lateMin >= LATE_MIN;
+    const extra = [c.icon + " " + c.label, st === "live" ? ago(loc.t) : `no signal since ${hhmm(loc.t)} (${ago(loc.t)})`, late ? `⚠ not seen for ${lateMin} min` : "", loc.batt != null ? `🔋${loc.batt}%` : "", loc.acc != null ? `±${loc.acc} m` : "", loc.spd ? `${loc.spd} km/h` : "", loc.arrived ? "arrived " + hhmm(loc.arrived) : "", loc.checkin ? "checked in " + hhmm(loc.checkin) : ""].filter(Boolean).join(" · ");
+    return `<div class="lrow${st === "alert" ? " al" : late ? " late" : ""}"><span>${dots[st]}</span><span><b>${esc(m.name)}</b> · ${words[st]} · <a href="https://www.google.com/maps?q=${loc.lat},${loc.lng}" target="_blank" rel="noopener">Open in Maps</a></span><span class="sub2">${esc(extra)}${loc.alert && loc.alert.note ? " · “" + esc(loc.alert.note) + "”" : ""}</span></div>`;
   }).join("") : '<p class="hint">Nobody is sharing right now.</p>';
   if (idle.length) h += `<p class="hint" style="margin-top:8px">Not sharing: ${esc(idle.join(", "))}</p>`;
   $("cdList").innerHTML = h;
@@ -1581,6 +1648,7 @@ function fitAll(rows, quiet) { if (!map || !rows.length) return; const b = L.lat
 let coordSig = "";
 function renderLocation() {
   updateBar();
+  if (state.sections && isCoord()) checkAlerts(); else if ($("alertBar").firstChild) { $("alertBar").textContent = ""; stopAlarm(); }
   if (!state.sections) return;
   // the admin ended sharing for everyone, or I was removed from sharing
   if (share.mode && gotLive && Date.now() - share.startedAt > 15000 && !(state.sharing || {})[uid]) { stopSharing("Sharing was ended by the admin."); return; }
