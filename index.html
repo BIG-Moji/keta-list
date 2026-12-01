@@ -1599,8 +1599,14 @@ addEventListener("appinstalled", () => { installEvt = null; $("installBtn").styl
 $("installBtn").onclick = async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch {} installEvt = null; $("installBtn").style.display = "none"; };
 if (!standalone) { // always show how to install by hand, in case the browser doesn't offer the button
   const ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua), android = /android/i.test(ua);
-  $("installHelp").textContent = ios ? "To put this on your iPhone: open this page in Safari, tap the Share button, then “Add to Home Screen”."
-    : android ? "To install: open the browser menu (⋮) and tap “Install app” or “Add to Home screen”."
+  if (ios) {
+    const w = $("installHelp");
+    w.innerHTML = '<button id="iosPrep">📲 Add to iPhone home screen</button> <span id="iosSteps" class="hint"></span>';
+    $("iosPrep").onclick = () => { // an iPhone shortcut can't see Safari's saved data, so the shortcut's own address must carry who you are
+      try { history.replaceState(null, "", personalLink()); } catch {}
+      $("iosSteps").textContent = "Now tap the Share button in Safari, then “Add to Home Screen”. The shortcut will open as you.";
+    };
+  } else $("installHelp").textContent = android ? "To install: open the browser menu (⋮) and tap “Install app” or “Add to Home screen”."
     : "To install on a computer: click the install icon at the right end of the address bar, or open the browser menu and choose “Install”.";
   $("installHelp").style.display = "";
 }
@@ -1610,7 +1616,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigat
 
 /* ================= start ================= */
 async function start() {
-  if (needOpen) { recoveryScreen("Open your list", "Paste the personal link you saved (best, so you stay the same person), or the list link you were sent.", true); return; }
+  if (needOpen) { recoveryScreen("Open your list", "This shortcut doesn't have your list saved yet. Paste your personal link once (best, so you stay the same person), or the list link you were sent. After that it opens straight to your list.", true); return; }
   let name = localStorage.getItem(nameKey);
   if (!name) {
     const dlg = $("nameDlg"); dlg.showModal();
